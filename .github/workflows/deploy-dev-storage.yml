@@ -1,0 +1,27 @@
+# One small workflow per storage. For another one: copy envs/dev/storage and this file,
+# then change the folder name in the marked lines.
+# Runs only when that folder or the Terraform module it uses changes.
+name: Deploy dev storage
+
+on:
+  pull_request:
+    paths: &paths
+      - envs/dev/storage/** # <- folder
+      - modules/storage-account/**
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    uses: ./.github/workflows/reusable-terraform.yml
+    with:
+      folder: envs/dev/storage # <- folder
+      environment: dev
+    permissions:
+      contents: read
+      id-token: write      # Azure login without a stored password (OIDC)

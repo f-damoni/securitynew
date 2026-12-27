@@ -6,3 +6,5 @@ plan.md
 scan.md
 trivy.json
 trivy.sarif
+init.log
+*_override.tf
