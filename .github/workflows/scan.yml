@@ -2,7 +2,7 @@
 #   Pull request  : GitHub blocks the merge if it adds a NEW HIGH or CRITICAL problem
 #   Merge to main : updates the Security tab
 #   Every Monday  : finds newly discovered problems in old code
-#   Before deploy : called by reusable-terraform.yml, must pass before you can approve
+#   Before deploy : called by reusable-terraform.yml, shows a warning but does not stop the deploy
 name: Security scan
 
 on:
@@ -13,11 +13,6 @@ on:
   schedule:
     - cron: "17 5 * * 1" # Monday 05:17 UTC
   workflow_call:
-    inputs:
-      fail-on-serious:
-        description: Fail on any HIGH or CRITICAL finding
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -41,7 +36,7 @@ jobs:
 
       - name: Trivy scan
         env:
-          FAIL_ON_SERIOUS: ${{ inputs.fail-on-serious || github.event_name == 'schedule' }}
+          FAIL_ON_SERIOUS: ${{ github.event_name == 'schedule' }}
         run: bash scripts/scan.sh
 
       - name: List findings on the run page

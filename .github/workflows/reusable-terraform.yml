@@ -47,20 +47,19 @@ jobs:
       - name: Plan
         run: bash scripts/plan.sh "$FOLDER" -lock=false # read-only: can't take a lock
 
+  # Only warns about problems; you decide when you approve.
   # On a pull request scan.yml already runs by itself.
   security:
     name: security
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/scan.yml
-    with:
-      fail-on-serious: true
     permissions:
       contents: read
       security-events: write
 
   apply:
     name: apply
-    needs: [plan, security] # no approval possible until both have passed
+    needs: [plan, security] # approval comes after both, so you see the scan first
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30

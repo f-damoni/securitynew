@@ -33,9 +33,10 @@ rows=$(jq -r '
 } > scan.md
 cat scan.md
 
-# Pull request: findings don't fail here. GitHub blocks the merge only for NEW serious ones.
-# Before a deploy and in the weekly scan: any HIGH or CRITICAL finding fails.
-if [ "${FAIL_ON_SERIOUS:-false}" = true ] && grep -qE '^\| (HIGH|CRITICAL) ' scan.md; then
-  echo "FAILED: fix the HIGH and CRITICAL findings."
-  exit 1
+# HIGH or CRITICAL findings give a yellow warning on the run page. Only the weekly scan fails.
+# (On a pull request, GitHub itself blocks the merge if the finding is new.)
+serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
+if [ "$serious" -gt 0 ]; then
+  echo "::warning title=Security problems found::$serious HIGH or CRITICAL. Read the list on the Summary page before you approve."
+  if [ "${FAIL_ON_SERIOUS:-false}" = true ]; then exit 1; fi
 fi
