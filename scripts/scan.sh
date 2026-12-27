@@ -38,7 +38,6 @@ rows=$(jq -r '
 cat scan.md
 
 # HIGH or CRITICAL findings give a yellow warning on the run page. Only the weekly scan fails.
-# (On a pull request, GitHub itself blocks the merge if the finding is new.)
 serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
 if [ "$serious" -gt 0 ]; then
   echo "::warning title=Security problems found::$serious HIGH or CRITICAL. Read the list on the Summary page before you approve."

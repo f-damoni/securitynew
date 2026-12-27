@@ -1,21 +1,15 @@
-# SECURITY CHECK OF THE WHOLE REPO (tool: Trivy, free)
+# WEEKLY SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
+# It updates the list in the Security tab, and turns red on a HIGH or CRITICAL problem.
 #
-#   Pull request  -> GitHub blocks the merge if you add a NEW HIGH or CRITICAL problem
-#   Merge to main -> updates the list in the Security tab
-#   Every Monday  -> finds newly discovered problems in old code
-#
-# Each deploy also has its own security check for its own part: see reusable-terraform.yml.
-name: Whole repo - security
+# Pull requests and deploys check only the part you changed: see reusable-terraform.yml.
+name: Weekly security scan - whole repo
 
 # When does it start?
 on:
-  pull_request: # every pull request
-  push:
-    branches: [main] # after every merge
-  workflow_dispatch: # by hand: Actions tab -> Run workflow
   schedule:
-    - cron: "17 5 * * 1" # Monday 05:17 UTC
+    - cron: "17 5 * * 1" # every Monday, 05:17 UTC
+  workflow_dispatch: # by hand: Actions tab -> Run workflow
 
 permissions:
   contents: read
@@ -26,7 +20,7 @@ defaults:
 
 jobs:
   scan:
-    name: security-whole-repo # the merge rule needs this exact name
+    name: security-whole-repo
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -38,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The scan itself. Problems give a yellow warning; only the Monday scan turns red.
+      # The scan itself. The Monday run turns red on a HIGH or CRITICAL problem; by hand it only warns.
       - name: Trivy scan
         env:
           FAIL_ON_SERIOUS: ${{ github.event_name == 'schedule' }}
