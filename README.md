@@ -15,7 +15,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
       Terraform apply -> Azure is updated
 ```
 
-- The lint runs on every pull request. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
+- The lint runs on every pull request, for the parts you changed. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
 - Each deploy workflow also checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
 - The security scan runs on every pull request for **the folders you changed**, and every Monday for the **whole repo**. A HIGH or CRITICAL problem adds a grey **Security warning** check to the pull request (it does not block the merge), and turns the Monday run red. To run it now: Actions -> Security scan -> Run workflow.
 - Plan and deploy run only for the part you changed:
@@ -35,7 +35,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/storage/` | The dev storage account: its name and settings |
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
-| `.github/workflows/lint.yml` | Lint of the whole repo: format, validate and TFLint |
+| `.github/workflows/lint.yml` | Lint of the changed parts: format, validate and TFLint |
 | `.github/workflows/scan.yml` | Security scan: changed folders on a pull request, whole repo every Monday |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |

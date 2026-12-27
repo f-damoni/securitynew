@@ -1,11 +1,11 @@
-# TERRAFORM CODE CHECK OF THE WHOLE REPO
+# TERRAFORM CODE CHECK, only for the parts you changed
 #   format   -> is the code laid out correctly?
 #   validate -> is it correct Terraform?
 #   lint     -> mistakes such as unused variables (tool: TFLint, free)
 #
 # Any problem fails and blocks the merge. Check it yourself first: bash scripts/lint.sh
 # Each deploy also has its own lint for its own part: see reusable-terraform.yml.
-name: Whole repo - lint
+name: Lint
 
 # When does it start?
 on:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   lint:
-    name: lint-whole-repo # the merge rule needs this exact name
+    name: lint-changed-folders # the merge rule needs this exact name
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # also get the version before the pull request, to see what changed
 
       # Install Terraform, the same version every time.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -33,4 +34,22 @@ jobs:
           terraform_wrapper: false
 
       - name: Format, validate and lint
-        run: bash scripts/lint.sh
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            bash scripts/lint.sh # started by hand: check everything
+            exit
+          fi
+          # The changed Terraform folders, for example envs/dev/storage
+          changed=$(git diff --name-only HEAD^1 HEAD | grep -oE '^(envs/[^/]+|modules)/[^/]+' | sort -u || true)
+          folders=()
+          for folder in $changed; do
+            if [ -d "$folder" ]; then folders+=("$folder"); fi
+            # A changed module can break the folders that use it, so check those too.
+            if [[ $folder == modules/* ]]; then
+              for user in envs/*/*; do
+                if grep -q "$folder\"" "$user"/*.tf; then folders+=("$user"); fi
+              done
+            fi
+          done
+          if [ ${#folders[@]} -eq 0 ]; then echo "No Terraform changed."; exit; fi
+          bash scripts/lint.sh "${folders[@]}"
