@@ -3,7 +3,7 @@ output "id" {
   value       = azurerm_virtual_network.this.id
 }
 
-output "subnet_id" {
+output "renamed_subnet" {
   description = "Resource ID of the subnet."
   value       = azurerm_subnet.this.id
 }
