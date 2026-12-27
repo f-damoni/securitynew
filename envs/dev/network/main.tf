@@ -38,3 +38,7 @@ module "network" {
 output "subnet_id" {
   value = module.network.subnet_id
 }
+
+output "broken" {
+  value = var.does_not_exist
+}
