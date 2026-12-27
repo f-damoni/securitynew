@@ -9,13 +9,14 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
       Security scan  -> list of security problems
       Terraform plan -> list of changes (nothing is changed yet)
 2. Merge it
-      Terraform plan -> runs again on main
+      Plan and scan  -> run again on main
 3. Approve            (GitHub -> Actions -> the run -> Review deployments)
       Terraform apply -> Azure is updated
 ```
 
-- The scan runs on every pull request. It reads only the changed folders. A new HIGH or CRITICAL problem blocks the merge.
-- After a merge, the scan reads the whole repo.
+- The scan runs on every pull request. It reads the whole repo, but only a **new** HIGH or CRITICAL problem blocks the merge.
+- Before a deploy the scan runs again. A HIGH or CRITICAL problem shows a yellow warning, and you decide if you approve.
+- Every Monday the scan also runs by itself, to find newly discovered problems in old code.
 - Plan and deploy run only for the part you changed:
 
 | You change | Workflow that runs |
