@@ -29,7 +29,7 @@ resource "azurerm_storage_account" "this" {
   infrastructure_encryption_enabled = true # second encryption layer, free
 
   network_rules {
-    default_action = "Deny"
+    default_action = "Allow" # TEST: insecure on purpose
     bypass         = ["AzureServices"]
   }
 }
