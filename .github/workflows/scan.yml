@@ -1,11 +1,11 @@
-# SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
+# SECURITY SCAN (tool: Trivy, free)
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
 #
-#   Pull request -> shows a yellow warning on a HIGH or CRITICAL problem
-#   Every Monday -> updates the Security tab, and turns red on a HIGH or CRITICAL problem
+#   Pull request -> only the folders you changed. A HIGH or CRITICAL problem gives a yellow warning.
+#   Every Monday -> the whole repo. Updates the Security tab, and turns red on a HIGH or CRITICAL problem.
 #
 # Each deploy also checks only its own part: see reusable-terraform.yml.
-name: Security scan - whole repo
+name: Security scan
 
 # When does it start?
 on:
@@ -23,7 +23,7 @@ defaults:
 
 jobs:
   scan:
-    name: security-whole-repo
+    name: ${{ github.event_name == 'pull_request' && 'security-changed-folders' || 'security-whole-repo' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -34,12 +34,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # also get the version before the pull request, to see what changed
 
       # The scan itself. Only the Monday run turns red on a HIGH or CRITICAL problem; the others warn.
       - name: Trivy scan
         env:
           FAIL_ON_SERIOUS: ${{ github.event_name == 'schedule' }}
-        run: bash scripts/scan.sh
+        run: |
+          folders=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The folders of all changed files, for example envs/dev/storage
+            mapfile -t folders < <(git diff --name-only HEAD^1 HEAD | sed 's|/[^/]*$||' | sort -u)
+          fi
+          bash scripts/scan.sh "${folders[@]}" # no folders = whole repo
 
       # Show the list on the Summary page of the run.
       - name: List findings on the run page
@@ -48,7 +55,7 @@ jobs:
 
       # Alerts close by themselves when a later scan of main no longer finds them.
       - name: Send findings to the Security tab
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy.sarif

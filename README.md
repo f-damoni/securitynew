@@ -17,7 +17,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 - The lint runs on every pull request. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
 - Each deploy workflow also checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
-- On every pull request and every Monday the **whole repo** is scanned for security problems. A HIGH or CRITICAL one gives a warning on the pull request, and turns the Monday run red. To run it now: Actions -> Security scan -> Run workflow.
+- The security scan runs on every pull request for **the folders you changed**, and every Monday for the **whole repo**. A HIGH or CRITICAL problem gives a warning on the pull request, and turns the Monday run red. To run it now: Actions -> Security scan -> Run workflow.
 - Plan and deploy run only for the part you changed:
 
 | You change | Workflow that runs |
@@ -26,7 +26,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - To see the lists: pull request -> **Checks** -> open the run -> **Summary**.
-- The findings of the weekly scan are listed under **Security -> Code scanning**.
+- The findings of the Monday scan are listed under **Security -> Code scanning**.
 
 ## Folders
 
@@ -36,7 +36,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
 | `.github/workflows/lint.yml` | Lint of the whole repo: format, validate and TFLint |
-| `.github/workflows/scan.yml` | Security scan of the whole repo: every pull request and every Monday |
+| `.github/workflows/scan.yml` | Security scan: changed folders on a pull request, whole repo every Monday |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
 | `.github/workflows/reusable-terraform.yml` | Reusable steps: plan, approval, apply |
