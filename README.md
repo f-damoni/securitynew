@@ -1,0 +1,60 @@
+# Azure storage with Terraform and GitHub Actions
+
+Change code, open a pull request, check the results, merge, approve. GitHub then updates Azure.
+
+## How it works
+
+```
+1. Open a pull request
+      Security scan  -> list of security problems
+      Terraform plan -> list of changes (nothing is changed yet)
+2. Merge it
+      Terraform plan -> runs again on main
+3. Approve            (GitHub -> Actions -> the run -> Review deployments)
+      Terraform apply -> Azure is updated
+```
+
+- The scan runs on every pull request. A HIGH or CRITICAL problem blocks the merge.
+- Plan and deploy run only when `envs/dev/storage` or `modules/storage-account` changes.
+- To see the lists: pull request -> **Checks** -> open the run -> **Summary**.
+- All findings are also listed in the repo under **Security -> Code scanning**.
+
+## Folders
+
+| Path | What it is |
+|---|---|
+| `envs/dev/storage/` | The dev storage account: its name and settings |
+| `modules/storage-account/` | Reusable template with the secure settings |
+| `.github/workflows/scan.yml` | Security scan |
+| `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
+| `.github/workflows/reusable-terraform.yml` | Reusable steps: plan, approval, apply |
+| `scripts/` | The commands the workflows run, and the first-time setup |
+
+## Words to know
+
+- **Module**: Terraform code you write once and use many times.
+- **Plan**: a preview of the changes. **Apply**: makes the changes.
+- **State**: Terraform's record of what it created, kept in its own storage account.
+- **OIDC**: GitHub logs in to Azure with a short-lived token, so no password is stored.
+
+## First-time setup
+
+Run once, with `az login` and `gh auth login` done. You need to be Owner of the subscription:
+
+```bash
+bash scripts/setup.sh
+```
+
+## Add another storage account
+
+1. Copy `envs/dev/storage` to a new folder, for example `envs/dev/storage-logs`.
+2. In its `main.tf`, change the account name (for example `stlogsdev`).
+3. Copy `deploy-dev-storage.yml` to `deploy-dev-storage-logs.yml`. Change its `name:` and the lines marked `# <- folder`.
+4. Open a pull request.
+
+## Cost
+
+Terraform, Trivy and GitHub Actions are free here (the repo must be public).
+Azure charges only for stored data, which is close to zero for this example.
+
+The storage account is closed to the internet, so you can see it in the Azure portal but not open its files from your computer.
