@@ -1,28 +1,38 @@
-# One small workflow per storage. For another one: copy envs/dev/storage and this file,
-# then change the folder name in the marked lines.
-# Runs only when that folder or the Terraform module it uses changes.
+# DEPLOY DEV STORAGE
+# This file decides WHEN to deploy. The steps are in reusable-terraform.yml.
+#
+#   Pull request  -> lint, security and plan (Azure does not change)
+#   Merge to main -> the same checks, then it WAITS for your approval, then apply
+#
+# To add another part: copy envs/dev/storage and this file, then change the lines marked "<-".
 name: Deploy dev storage
 
+# When does it start?
 on:
+  # On a pull request, but only if one of these folders changed.
+  # "&paths" saves the list, so "*paths" below can use it again.
   pull_request:
     paths: &paths
       - envs/dev/storage/** # <- folder
-      - modules/storage-account/**
+      - modules/storage-account/** # <- module
+  # After a merge to main, for the same folders.
   push:
     branches: [main]
     paths: *paths
+  # By hand: Actions tab -> Run workflow.
   workflow_dispatch:
 
+# By default the workflow may only read the code.
 permissions:
   contents: read
 
 jobs:
-  storage:
+  storage: # <- shown in front of every check, for example "storage / plan"
     uses: ./.github/workflows/reusable-terraform.yml
     with:
       folder: envs/dev/storage # <- folder
-      module: modules/storage-account
-      environment: dev
+      module: modules/storage-account # <- module
+      environment: dev # who must approve: Settings -> Environments -> dev
     permissions:
       contents: read
       id-token: write # Azure login without a stored password (OIDC)

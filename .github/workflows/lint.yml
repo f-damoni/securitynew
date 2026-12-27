@@ -1,11 +1,16 @@
-# Checks the Terraform code on every pull request: format, validate and lint.
-# Each deploy also checks its own part: see reusable-terraform.yml.
-# Any problem fails, and a failed check blocks the merge (merge rule made by setup.sh).
+# TERRAFORM CODE CHECK OF THE WHOLE REPO
+#   format   -> is the code laid out correctly?
+#   validate -> is it correct Terraform?
+#   lint     -> mistakes such as unused variables (tool: TFLint, free)
+#
+# Any problem fails and blocks the merge. Check it yourself first: bash scripts/lint.sh
+# Each deploy also has its own lint for its own part: see reusable-terraform.yml.
 name: Whole repo - lint
 
+# When does it start?
 on:
-  pull_request:
-  workflow_dispatch:
+  pull_request: # every pull request
+  workflow_dispatch: # by hand: Actions tab -> Run workflow
 
 permissions:
   contents: read
@@ -16,10 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Install Terraform, the same version every time.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3

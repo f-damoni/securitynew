@@ -1,17 +1,24 @@
-# One Terraform folder: lint + security + plan -> WAIT for approval -> apply (apply only on main).
-# plan uses a read-only identity; apply uses one that only works after approval.
+# SHARED STEPS FOR EVERY DEPLOY
+# Never starts by itself: the deploy-dev-*.yml files call it.
+#
+#   lint     ─┐
+#   security ─┼─> WAIT for your approval ─> apply (only on main)
+#   plan     ─┘
+#
+# Two Azure logins: "plan" can only read, "apply" can change things but only after approval.
 name: Reusable - Terraform
 
+# What the deploy file must fill in.
 on:
   workflow_call:
     inputs:
-      folder:
+      folder: # the Terraform folder, for example envs/dev/storage
         type: string
         required: true
       module: # the module this folder uses, for lint and security
         type: string
         required: true
-      environment:
+      environment: # the GitHub environment that asks for approval
         type: string
         required: true
 
@@ -23,6 +30,7 @@ defaults:
     shell: bash
 
 jobs:
+  # Shows what would change in Azure. Changes nothing.
   plan:
     name: plan
     runs-on: ubuntu-latest
@@ -31,6 +39,7 @@ jobs:
       contents: read
       id-token: write
     env:
+      # Login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
       ARM_USE_OIDC: "true"
       ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -38,10 +47,12 @@ jobs:
       STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
       FOLDER: ${{ inputs.folder }}
     steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Install Terraform, the same version every time.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3
@@ -61,10 +72,12 @@ jobs:
       FOLDER: ${{ inputs.folder }}
       MODULE: ${{ inputs.module }}
     steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Install Terraform, the same version every time.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3
@@ -85,10 +98,12 @@ jobs:
       FOLDER: ${{ inputs.folder }}
       MODULE: ${{ inputs.module }}
     steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Trivy finds insecure settings, vulnerabilities and secrets.
       - name: Trivy scan
         run: bash scripts/scan.sh "$FOLDER" "$MODULE"
 
@@ -96,6 +111,7 @@ jobs:
         if: always()
         run: if [ -f scan.md ]; then cat scan.md >> "$GITHUB_STEP_SUMMARY"; fi
 
+  # Changes Azure. Runs only on main, and only after you approve.
   apply:
     name: apply
     needs: [lint, security, plan] # approval comes after all three
@@ -104,12 +120,14 @@ jobs:
     timeout-minutes: 30
     environment: ${{ inputs.environment }} # pauses here until approved
     concurrency:
+      # One deploy at a time per folder.
       group: apply-${{ inputs.folder }}
       cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
     env:
+      # Login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
       ARM_USE_OIDC: "true"
       ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -117,10 +135,12 @@ jobs:
       STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
       FOLDER: ${{ inputs.folder }}
     steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Install Terraform, the same version every time.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3
