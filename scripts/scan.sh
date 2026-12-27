@@ -33,7 +33,5 @@ rows=$(jq -r '
 } > scan.md
 cat scan.md
 
-if grep -qE '^\| (HIGH|CRITICAL) ' scan.md; then
-  echo "FAILED: fix the HIGH and CRITICAL findings."
-  exit 1
-fi
+# Findings don't fail this script. GitHub compares them with main and blocks the merge
+# when a pull request adds a NEW HIGH or CRITICAL one (merge rule made by setup.sh).

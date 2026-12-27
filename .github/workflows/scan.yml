@@ -1,5 +1,6 @@
 # Runs on every pull request, and on main so fixed alerts close by themselves.
-# Lists every vulnerability, insecure setting and secret. Fails on HIGH or CRITICAL.
+# Lists every vulnerability, insecure setting and secret in the whole repo.
+# GitHub blocks the merge only for NEW HIGH or CRITICAL problems in the pull request.
 name: Security scan
 
 on:
