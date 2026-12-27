@@ -1,6 +1,7 @@
 # Checks the Terraform code on every pull request: format, validate and lint.
+# Each deploy also checks its own part: see reusable-terraform.yml.
 # Any problem fails, and a failed check blocks the merge (merge rule made by setup.sh).
-name: Terraform lint
+name: Whole repo - lint
 
 on:
   pull_request:
@@ -11,7 +12,7 @@ permissions:
 
 jobs:
   lint:
-    name: lint
+    name: lint-whole-repo # the merge rule needs this exact name
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

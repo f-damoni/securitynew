@@ -17,12 +17,12 @@ permissions:
   contents: read
 
 jobs:
-  terraform:
+  storage:
     uses: ./.github/workflows/reusable-terraform.yml
     with:
       folder: envs/dev/storage # <- folder
+      module: modules/storage-account
       environment: dev
     permissions:
       contents: read
-      id-token: write        # Azure login without a stored password (OIDC)
-      security-events: write # scan results to the Security tab
+      id-token: write # Azure login without a stored password (OIDC)

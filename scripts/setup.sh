@@ -93,7 +93,7 @@ echo "== Rule: main changes only through a pull request with a passed lint and n
      "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
      "require_last_push_approval": false, "required_review_thread_resolution": false}},
    {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": true,
-     "required_status_checks": [{"context": "scan"}, {"context": "lint"}]}},
+     "required_status_checks": [{"context": "security-whole-repo"}, {"context": "lint-whole-repo"}]}},
    {"type": "code_scanning", "parameters": {"code_scanning_tools": [
      {"tool": "Trivy", "security_alerts_threshold": "high_or_higher", "alerts_threshold": "errors"}]}}]}
 JSON
