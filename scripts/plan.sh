@@ -12,7 +12,7 @@ if ! terraform -chdir="$folder" init -input=false -no-color \
   # Plan from an empty state instead. The first apply creates the real one.
   grep -q "The specified blob does not exist" init.log || exit 1
   echo "No state yet: planning from an empty one."
-  echo 'terraform { backend "local" {} }' > "$folder/backend_override.tf"
+  printf 'terraform {\n  backend "local" {}\n}\n' > "$folder/backend_override.tf"
   terraform -chdir="$folder" init -input=false -no-color -reconfigure
 fi
 terraform -chdir="$folder" validate -no-color
