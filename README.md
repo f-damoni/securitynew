@@ -7,6 +7,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 ```
 1. Open a pull request
       Security scan  -> list of security problems
+      Terraform lint -> is the code formatted, valid and clean?
       Terraform plan -> list of changes (nothing is changed yet)
 2. Merge it
       Plan and scan  -> run again on main
@@ -14,6 +15,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
       Terraform apply -> Azure is updated
 ```
 
+- The lint runs on every pull request. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
 - The scan runs on every pull request. It reads the whole repo, but only a **new** HIGH or CRITICAL problem blocks the merge.
 - Before a deploy the scan runs again. A HIGH or CRITICAL problem shows a yellow warning, and you decide if you approve.
 - Every Monday the scan also runs by itself, to find newly discovered problems in old code.
@@ -34,6 +36,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/storage/` | The dev storage account: its name and settings |
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
+| `.github/workflows/lint.yml` | Terraform format, validate and lint |
 | `.github/workflows/scan.yml` | Security scan |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |

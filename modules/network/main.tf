@@ -1,5 +1,7 @@
 # Reusable: a private network with one subnet. Free in Azure.
 terraform {
+  required_version = ">= 1.9.0"
+
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
