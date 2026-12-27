@@ -14,7 +14,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
       Terraform apply -> Azure is updated
 ```
 
-- The scan runs on every pull request. It reads the whole repo, but only a **new** HIGH or CRITICAL problem blocks the merge.
+- The scan runs on every pull request. It reads only the changed folders. A new HIGH or CRITICAL problem blocks the merge.
+- After a merge, the scan reads the whole repo.
 - Plan and deploy run only for the part you changed:
 
 | You change | Workflow that runs |

@@ -1,5 +1,6 @@
 # Runs on every pull request, and on main so fixed alerts close by themselves.
-# Lists every vulnerability, insecure setting and secret in the whole repo.
+# Pull request: scans only the changed folders. main: scans the whole repo.
+# Lists vulnerabilities, insecure settings and secrets.
 # GitHub blocks the merge only for NEW HIGH or CRITICAL problems in the pull request.
 name: Security scan
 
@@ -29,9 +30,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # also get the commit before, to see what changed
 
       - name: Trivy scan
-        run: bash scripts/scan.sh
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }} # empty = whole repo
+        run: bash scripts/scan.sh "$BASE"
 
       - name: List findings on the run page
         if: always()
