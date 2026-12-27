@@ -6,19 +6,18 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 ```
 1. Open a pull request
-      Security scan  -> list of security problems
-      Terraform lint -> is the code formatted, valid and clean?
-      Terraform plan -> list of changes (nothing is changed yet)
+      Lint     -> is the code formatted, valid and clean?
+      Security -> list of security problems in the part you changed
+      Plan     -> list of changes (nothing is changed yet)
 2. Merge it
-      Plan and scan  -> run again on main
+      Lint, security and plan run again on main
 3. Approve            (GitHub -> Actions -> the run -> Review deployments)
       Terraform apply -> Azure is updated
 ```
 
 - The lint runs on every pull request. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
-- The scan runs on every pull request. It reads the whole repo, but only a **new** HIGH or CRITICAL problem blocks the merge.
 - Each deploy workflow also checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
-- Every Monday the scan also runs by itself, to find newly discovered problems in old code.
+- Every Monday the **whole repo** is scanned for security problems. The run turns red on a HIGH or CRITICAL one. To run it now: Actions -> Weekly security scan -> Run workflow.
 - Plan and deploy run only for the part you changed:
 
 | You change | Workflow that runs |
@@ -27,7 +26,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - To see the lists: pull request -> **Checks** -> open the run -> **Summary**.
-- All findings are also listed in the repo under **Security -> Code scanning**.
+- The findings of the weekly scan are listed under **Security -> Code scanning**.
 
 ## Folders
 
@@ -37,7 +36,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
 | `.github/workflows/lint.yml` | Lint of the whole repo: format, validate and TFLint |
-| `.github/workflows/scan.yml` | Security scan of the whole repo |
+| `.github/workflows/scan.yml` | Weekly security scan of the whole repo |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
 | `.github/workflows/reusable-terraform.yml` | Reusable steps: plan, approval, apply |
