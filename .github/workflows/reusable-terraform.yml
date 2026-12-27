@@ -1,4 +1,4 @@
-# One Terraform folder: plan -> WAIT for approval -> apply (apply only on main).
+# One Terraform folder: plan + security scan -> WAIT for approval -> apply (apply only on main).
 # plan uses a read-only identity; apply uses one that only works after approval.
 name: Reusable - Terraform
 
@@ -47,9 +47,20 @@ jobs:
       - name: Plan
         run: bash scripts/plan.sh "$FOLDER" -lock=false # read-only: can't take a lock
 
+  # On a pull request scan.yml already runs by itself.
+  security:
+    name: security
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/scan.yml
+    with:
+      fail-on-serious: true
+    permissions:
+      contents: read
+      security-events: write
+
   apply:
     name: apply
-    needs: plan
+    needs: [plan, security] # no approval possible until both have passed
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30

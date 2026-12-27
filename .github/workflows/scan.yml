@@ -1,7 +1,8 @@
-# Runs on every pull request, and on main so fixed alerts close by themselves.
-# Pull request: scans only the changed folders. main: scans the whole repo.
-# Lists vulnerabilities, insecure settings and secrets.
-# GitHub blocks the merge only for NEW HIGH or CRITICAL problems in the pull request.
+# Scans the whole repo for vulnerabilities, insecure settings and secrets.
+#   Pull request  : GitHub blocks the merge if it adds a NEW HIGH or CRITICAL problem
+#   Merge to main : updates the Security tab
+#   Every Monday  : finds newly discovered problems in old code
+#   Before deploy : called by reusable-terraform.yml, must pass before you can approve
 name: Security scan
 
 on:
@@ -9,7 +10,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call: # other workflows can reuse it
+  schedule:
+    - cron: "17 5 * * 1" # Monday 05:17 UTC
+  workflow_call:
+    inputs:
+      fail-on-serious:
+        description: Fail on any HIGH or CRITICAL finding
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,12 +38,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2 # also get the commit before, to see what changed
 
       - name: Trivy scan
         env:
-          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }} # empty = whole repo
-        run: bash scripts/scan.sh "$BASE"
+          FAIL_ON_SERIOUS: ${{ inputs.fail-on-serious || github.event_name == 'schedule' }}
+        run: bash scripts/scan.sh
 
       - name: List findings on the run page
         if: always()
