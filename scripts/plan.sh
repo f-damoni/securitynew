@@ -6,8 +6,15 @@ set -euo pipefail
 folder=$1
 shift
 
-terraform -chdir="$folder" init -input=false -no-color \
-  -backend-config="storage_account_name=$STATE_ACCOUNT" -backend-config="key=$folder.tfstate"
+if ! terraform -chdir="$folder" init -input=false -no-color \
+  -backend-config="storage_account_name=$STATE_ACCOUNT" -backend-config="key=$folder.tfstate" 2>&1 | tee init.log; then
+  # First run of a new folder: there is no state yet, and the read-only login can't create it.
+  # Plan from an empty state instead. The first apply creates the real one.
+  grep -q "The specified blob does not exist" init.log || exit 1
+  echo "No state yet: planning from an empty one."
+  echo 'terraform { backend "local" {} }' > "$folder/backend_override.tf"
+  terraform -chdir="$folder" init -input=false -no-color -reconfigure
+fi
 terraform -chdir="$folder" validate -no-color
 terraform -chdir="$folder" plan -input=false -no-color -out=tfplan "$@"
 
