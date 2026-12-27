@@ -1,12 +1,15 @@
-# WEEKLY SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
+# SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
-# It updates the list in the Security tab, and turns red on a HIGH or CRITICAL problem.
 #
-# Pull requests and deploys check only the part you changed: see reusable-terraform.yml.
-name: Weekly security scan - whole repo
+#   Pull request -> shows a yellow warning on a HIGH or CRITICAL problem
+#   Every Monday -> updates the Security tab, and turns red on a HIGH or CRITICAL problem
+#
+# Each deploy also checks only its own part: see reusable-terraform.yml.
+name: Security scan - whole repo
 
 # When does it start?
 on:
+  pull_request: # every pull request
   schedule:
     - cron: "17 5 * * 1" # every Monday, 05:17 UTC
   workflow_dispatch: # by hand: Actions tab -> Run workflow
@@ -32,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The scan itself. The Monday run turns red on a HIGH or CRITICAL problem; by hand it only warns.
+      # The scan itself. Only the Monday run turns red on a HIGH or CRITICAL problem; the others warn.
       - name: Trivy scan
         env:
           FAIL_ON_SERIOUS: ${{ github.event_name == 'schedule' }}

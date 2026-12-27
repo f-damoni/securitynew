@@ -17,7 +17,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 - The lint runs on every pull request. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
 - Each deploy workflow also checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
-- Every Monday the **whole repo** is scanned for security problems. The run turns red on a HIGH or CRITICAL one. To run it now: Actions -> Weekly security scan -> Run workflow.
+- On every pull request and every Monday the **whole repo** is scanned for security problems. A HIGH or CRITICAL one gives a warning on the pull request, and turns the Monday run red. To run it now: Actions -> Security scan -> Run workflow.
 - Plan and deploy run only for the part you changed:
 
 | You change | Workflow that runs |
@@ -36,7 +36,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
 | `.github/workflows/lint.yml` | Lint of the whole repo: format, validate and TFLint |
-| `.github/workflows/scan.yml` | Weekly security scan of the whole repo |
+| `.github/workflows/scan.yml` | Security scan of the whole repo: every pull request and every Monday |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
 | `.github/workflows/reusable-terraform.yml` | Reusable steps: plan, approval, apply |
