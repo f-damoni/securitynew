@@ -1,0 +1,27 @@
+# One small workflow per folder in envs/. For another one: copy envs/dev/network and this file,
+# then change the folder name in the marked lines.
+# Runs only when that folder or the Terraform module it uses changes.
+name: Deploy dev network
+
+on:
+  pull_request:
+    paths: &paths
+      - envs/dev/network/** # <- folder
+      - modules/network/**
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    uses: ./.github/workflows/reusable-terraform.yml
+    with:
+      folder: envs/dev/network # <- folder
+      environment: dev
+    permissions:
+      contents: read
+      id-token: write      # Azure login without a stored password (OIDC)

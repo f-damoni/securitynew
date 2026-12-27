@@ -1,4 +1,4 @@
-# Azure storage with Terraform and GitHub Actions
+# Azure storage and network with Terraform and GitHub Actions
 
 Change code, open a pull request, check the results, merge, approve. GitHub then updates Azure.
 
@@ -15,7 +15,13 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 ```
 
 - The scan runs on every pull request. A HIGH or CRITICAL problem blocks the merge.
-- Plan and deploy run only when `envs/dev/storage` or `modules/storage-account` changes.
+- Plan and deploy run only for the part you changed:
+
+| You change | Workflow that runs |
+|---|---|
+| `envs/dev/storage` or `modules/storage-account` | Deploy dev storage |
+| `envs/dev/network` or `modules/network` | Deploy dev network |
+
 - To see the lists: pull request -> **Checks** -> open the run -> **Summary**.
 - All findings are also listed in the repo under **Security -> Code scanning**.
 
@@ -24,9 +30,11 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | Path | What it is |
 |---|---|
 | `envs/dev/storage/` | The dev storage account: its name and settings |
-| `modules/storage-account/` | Reusable template with the secure settings |
+| `envs/dev/network/` | The dev network: its name and IP range |
+| `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
 | `.github/workflows/scan.yml` | Security scan |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
+| `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
 | `.github/workflows/reusable-terraform.yml` | Reusable steps: plan, approval, apply |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
@@ -56,5 +64,7 @@ bash scripts/setup.sh
 
 Terraform, Trivy and GitHub Actions are free here (the repo must be public).
 Azure charges only for stored data, which is close to zero for this example.
+
+The network is free.
 
 The storage account is closed to the internet, so you can see it in the Azure portal but not open its files from your computer.
