@@ -40,7 +40,7 @@ env:
 jobs:
   # Shows what would change in Azure. Changes nothing.
   plan:
-    name: plan
+    name: Plan changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -83,7 +83,7 @@ jobs:
 
   # Changes Azure. Runs only on main, and only after you approve.
   apply:
-    name: apply
+    name: Apply changes
     needs: [lint, security, plan] # approval comes after all three
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest

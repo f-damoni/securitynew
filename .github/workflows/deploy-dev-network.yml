@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 jobs:
-  network: # <- shown in front of every check, for example "network / plan"
+  network: # <- shown in front of every check, for example "network / Plan changes"
     uses: ./.github/workflows/reusable-terraform.yml
     with:
       folder: envs/dev/network # <- folder

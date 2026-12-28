@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 jobs:
-  storage: # <- shown in front of every check, for example "storage / plan"
+  storage: # <- shown in front of every check, for example "storage / Plan changes"
     uses: ./.github/workflows/reusable-terraform.yml
     with:
       folder: envs/dev/storage # <- folder

@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   security:
-    name: ${{ github.event_name == 'pull_request' && 'security-changed-folders' || 'security-whole-repo' }}
+    name: ${{ github.event_name == 'pull_request' && 'Changed folders' || 'Whole repo' }}
     uses: ./.github/workflows/reusable-security.yml
     permissions:
       contents: read
