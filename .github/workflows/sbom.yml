@@ -42,6 +42,8 @@ jobs:
           persist-credentials: false
 
       - name: Make and check the SBOM
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }} # for the links to the code
         run: bash scripts/sbom.sh apps/demo-app # <- app
 
       # Download it from the run page, for example to send it to a customer.
