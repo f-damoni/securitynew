@@ -28,7 +28,7 @@ data "azurerm_resource_group" "this" {
 
 module "network" {
   source              = "../../../modules/network"
-  name                = "vnet-simple-dev"
+  name = "vnet-simple-dev"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
   address_space       = "10.0.0.0/16"
