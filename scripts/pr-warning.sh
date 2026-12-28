@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Add a grey "Security warning" to the pull request if a list has HIGH or CRITICAL problems.
 # GitHub has no yellow status, so grey (neutral) is used. It does not block the merge.
-# Used by reusable-security.yml and sbom.yml. Needs GH_TOKEN and SHA (the commit to show it on).
+# Used by reusable-security.yml, sbom.yml and helm.yml. Needs GH_TOKEN and SHA (the commit to show it on).
 # Usage: bash scripts/pr-warning.sh "⚠️ Security warning" scan.md "envs/dev/storage"
 set -euo pipefail
 

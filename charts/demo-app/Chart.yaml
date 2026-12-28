@@ -1,0 +1,6 @@
+# The name and version of the chart (a Helm package for Kubernetes).
+apiVersion: v2
+name: demo-app
+description: Tiny example chart, a web server with secure settings
+type: application
+version: 0.1.0 # version of this chart
