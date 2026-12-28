@@ -17,14 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  # Lists all folders in envs/, so a new one is checked without changing this file.
+  find:
+    name: Find folders
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      folders: ${{ steps.list.outputs.folders }}
+    steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List the folders
+        id: list
+        shell: bash
+        run: printf '%s\n' envs/*/* | jq -Rnc '"folders=\([inputs])"' -r | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: ${{ matrix.folder }}
+    needs: find
     strategy:
       fail-fast: false # check every folder, even if one is different
       matrix:
-        folder: # <- add new folders here
-          - envs/dev/storage
-          - envs/dev/network
+        folder: ${{ fromJSON(needs.find.outputs.folders) }}
     uses: ./.github/workflows/reusable-plan.yml
     with:
       folder: ${{ matrix.folder }}

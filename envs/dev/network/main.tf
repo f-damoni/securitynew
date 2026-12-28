@@ -32,7 +32,7 @@ module "network" {
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
   address_space       = "10.0.0.0/16"
-  tags                = { env = "dev", managed-by = "terraform", owner = "devops", purpose = "demo", cost-center = "demo", test = "new-test" }
+  tags                = { env = "dev", managed-by = "terraform", owner = "devops", purpose = "demo", cost-center = "demo" }
 }
 
 output "subnet_id" {
