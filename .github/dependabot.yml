@@ -15,3 +15,10 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups: { terraform: { patterns: ["*"] } }
+
+  # The Python packages of the example app
+  - package-ecosystem: pip
+    directories: ["/apps/*"]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { python: { patterns: ["*"] } }

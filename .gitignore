@@ -8,3 +8,6 @@ trivy.json
 trivy.sarif
 init.log
 *_override.tf
+sbom.cdx.json
+sbom.json
+sbom.md
