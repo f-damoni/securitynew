@@ -5,6 +5,8 @@
 #   security ─┼─> WAIT for your approval ─> apply (only on main)
 #   plan     ─┘
 #
+# On a pull request it does the same, but skips the approval and the apply.
+#
 # Two Azure logins: "plan" can only read, "apply" can change things but only after approval.
 name: Reusable - Terraform
 
@@ -39,7 +41,6 @@ jobs:
   # Checks only this folder and its module. A problem stops the deploy.
   lint:
     name: lint
-    if: github.event_name != 'pull_request' # on a pull request, lint.yml already does this
     uses: ./.github/workflows/reusable-lint.yml
     with:
       folders: ${{ inputs.folder }} ${{ inputs.module }}
@@ -50,12 +51,12 @@ jobs:
   # Only warns; you decide when you approve.
   security:
     name: security
-    if: github.event_name != 'pull_request' # on a pull request, scan.yml already does this
     uses: ./.github/workflows/reusable-security.yml
     with:
       folders: ${{ inputs.folder }} ${{ inputs.module }}
     permissions:
       contents: read
+      checks: write # to show the "Security warning" on the pull request
 
   # Changes Azure. Runs only on main, and only after you approve.
   apply:

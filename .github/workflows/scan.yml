@@ -1,15 +1,13 @@
-# SECURITY SCAN (tool: Trivy, free)
+# WEEKLY SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
+# Updates the Security tab, and turns red on a HIGH or CRITICAL problem.
 #
-#   Pull request -> only the folders you changed. A HIGH or CRITICAL problem gives a yellow warning.
-#   Every Monday -> the whole repo. Updates the Security tab, and turns red on a HIGH or CRITICAL problem.
-#
+# On pull requests, the deploy workflows check the part you changed.
 # This file decides WHEN to scan. The steps are in reusable-security.yml.
 name: Security scan
 
 # When does it start?
 on:
-  pull_request: # every pull request
   schedule:
     - cron: "17 5 * * 1" # every Monday, 05:17 UTC
   workflow_dispatch: # by hand: Actions tab -> Run workflow
@@ -19,9 +17,8 @@ permissions:
 
 jobs:
   security:
-    name: ${{ github.event_name == 'pull_request' && 'Changed folders' || 'Whole repo' }}
+    name: Whole repo
     uses: ./.github/workflows/reusable-security.yml
     permissions:
       contents: read
-      checks: write # to show the "Security warning" on the pull request
       security-events: write # to fill the Security tab
