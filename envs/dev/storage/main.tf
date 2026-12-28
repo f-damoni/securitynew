@@ -44,7 +44,7 @@ module "storage" {
   name                = "stsimpledev${local.suffix}"
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
-  tags                = { env = "dev", managed-by = "terraform", purpose = "demo", security = "test", owner = "devops", cost-center = "demo" }
+  tags                = { env = "dev", managed-by = "terraform", purpose = "demo", security = "test", owner = "devops", cost-center = "demo", test = "one-page" }
 }
 
 output "storage_account_name" {
