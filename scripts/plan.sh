@@ -41,3 +41,9 @@ rows=$(terraform -chdir="$folder" show -json tfplan | jq -r '
   echo "</details>"
 } > plan.md
 cat plan.md >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+# Used by the weekly Azure check: the code did not change, so a difference was made by hand.
+if [ "${FAIL_ON_CHANGES:-false}" = true ] && [ -n "$rows" ]; then
+  echo "::error title=Azure is different from the code::$folder. See the Summary page for the list."
+  exit 1
+fi

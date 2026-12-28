@@ -1,0 +1,34 @@
+# WEEKLY CHECK: is Azure still the same as the code?
+# Turns red if somebody changed something by hand, for example in the Azure portal.
+# It only looks and never changes Azure. The steps are in reusable-plan.yml.
+#
+# Red? Open the run -> Summary to see what is different. Then either
+#   - run the deploy again, to put Azure back to what the code says, or
+#   - change the code, if the manual change should stay.
+name: Azure check
+
+# When does it start?
+on:
+  schedule:
+    - cron: "37 5 * * 1" # every Monday, 05:37 UTC
+  workflow_dispatch: # by hand: Actions tab -> Run workflow
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.folder }}
+    strategy:
+      fail-fast: false # check every folder, even if one is different
+      matrix:
+        folder: # <- add new folders here
+          - envs/dev/storage
+          - envs/dev/network
+    uses: ./.github/workflows/reusable-plan.yml
+    with:
+      folder: ${{ matrix.folder }}
+      fail-on-changes: true
+    permissions:
+      contents: read
+      id-token: write # Azure login without a stored password (OIDC)

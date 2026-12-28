@@ -1,0 +1,50 @@
+# SHARED PLAN: shows what would change in Azure. Changes nothing.
+# Never starts by itself. Called by every deploy (reusable-terraform.yml) and by azure-check.yml.
+name: Reusable - plan
+
+on:
+  workflow_call:
+    inputs:
+      folder: # the Terraform folder, for example envs/dev/storage
+        type: string
+        required: true
+      fail-on-changes: # true = turn red if Azure is different from the code
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }} # read-only login
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
+      FOLDER: ${{ inputs.folder }}
+    steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Install Terraform, the same version every time.
+      - uses: ./.github/actions/setup-terraform
+
+      - name: Plan
+        env:
+          FAIL_ON_CHANGES: ${{ inputs.fail-on-changes }}
+        run: bash scripts/plan.sh "$FOLDER" -lock=false # read-only: can't take a lock
