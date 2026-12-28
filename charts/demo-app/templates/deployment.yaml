@@ -40,7 +40,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true # nobody can change the program files
+            readOnlyRootFilesystem: false # TEST: unsafe setting
             capabilities:
               drop: [ALL]
           volumeMounts: # the only folders where the app may write
