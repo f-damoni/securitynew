@@ -1,12 +1,12 @@
-# PULL REQUEST CHECK: one job, one page
-# Checks only the parts you changed (storage, network, ...). Azure does not change.
+# PULL REQUEST CHECK: everything on one page
 #
-#   Security -> list of problems, only warns
-#   Lint     -> a problem blocks the merge
-#   Plan     -> list of changes. If the plan fails, that blocks the merge too
+#   Find changes ─> for every part you changed (storage, network, ...):
+#                     lint     -> a problem blocks the merge
+#                     plan     -> list of changes, Azure does not change
+#                     security -> list of problems, only warns
+#                ─> Ready to merge (the merge rule waits for this one)
 #
 # A new folder in envs/ is found by itself, so this file never needs a change.
-# The deploys do not use this file: they use reusable-terraform.yml, with the same scripts.
 name: Pull request
 
 on:
@@ -20,14 +20,12 @@ defaults:
     shell: bash
 
 jobs:
-  check:
-    name: Ready to merge # the merge rule needs this name
+  changes:
+    name: Find changes
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      id-token: write # Azure login without a stored password (OIDC)
-      checks: write # to show the "Security warning" on the pull request
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.find.outputs.parts }}
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,61 +33,39 @@ jobs:
           persist-credentials: false
           fetch-depth: 2 # also get the version before the pull request, to see what changed
 
-      # Saves two lists for the steps below: PARTS (envs folders) and FOLDERS (the same plus their modules).
       - name: Find the changed parts
+        id: find
+        run: bash scripts/changed-parts.sh | tee -a "$GITHUB_OUTPUT"
+
+  # Runs once for every changed part, with the same steps as the deploy. Never applies.
+  part:
+    name: ${{ matrix.part.name }}
+    needs: changes
+    if: needs.changes.outputs.parts != '[]' # nothing to do when no Terraform changed
+    strategy:
+      fail-fast: false # a problem in one part does not stop the check of the others
+      matrix:
+        part: ${{ fromJSON(needs.changes.outputs.parts) }}
+    uses: ./.github/workflows/reusable-terraform.yml
+    with:
+      folder: ${{ matrix.part.folder }}
+      module: ${{ matrix.part.module }}
+      environment: ${{ matrix.part.environment }}
+    permissions:
+      contents: read
+      id-token: write # Azure login without a stored password (OIDC), read-only on a pull request
+      checks: write # to show the "Security warning" on the pull request
+
+  # One result for all parts. Without it, the merge rule would need every part by name.
+  ready:
+    name: Ready to merge # the merge rule needs this name
+    needs: [changes, part]
+    if: always() # also after a problem, so it can turn red
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop the merge if something failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          bash scripts/changed-parts.sh | tee -a "$GITHUB_ENV" parts.txt
-          if grep -qx 'PARTS=' parts.txt; then echo "No Terraform changed, nothing to check." >> "$GITHUB_STEP_SUMMARY"; fi
-
-      - name: Security
-        if: env.PARTS != ''
-        run: |
-          read -ra folders <<< "$FOLDERS"
-          bash scripts/scan.sh "${folders[@]}"
-
-      # Install Terraform, the same version every time.
-      - uses: ./.github/actions/setup-terraform
-        if: env.PARTS != ''
-
-      - name: Lint
-        if: env.PARTS != ''
-        run: |
-          read -ra folders <<< "$FOLDERS"
-          bash scripts/lint.sh "${folders[@]}"
-
-      # Also runs after a lint problem, so you see everything at once.
-      - name: Plan
-        if: ${{ !cancelled() && env.PARTS != '' }}
-        env:
-          # Read-only login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
-          ARM_USE_OIDC: "true"
-          ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
-          ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-          ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
-        run: |
-          failed=0
-          for part in $PARTS; do
-            bash scripts/plan.sh "$part" -lock=false || failed=1 # read-only: can't take a lock
-          done
-          exit $failed
-
-      # Puts the security list under the changes on the Summary page.
-      - name: Show the security problems
-        if: ${{ !cancelled() && env.PARTS != '' }}
-        run: if [ -f scan.md ]; then cat scan.md >> "$GITHUB_STEP_SUMMARY"; fi
-
-      # GitHub has no yellow status, so this adds a grey (neutral) check to the pull request.
-      # It does not block the merge. Pull requests from forks may not add checks, so they skip it.
-      - name: Show a warning on the pull request
-        if: ${{ !cancelled() && env.PARTS != '' && github.event.pull_request.head.repo.full_name == github.repository }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
-          if [ "${serious:-0}" -gt 0 ]; then
-            gh api "repos/$GITHUB_REPOSITORY/check-runs" --silent \
-              -f name="⚠️ Security warning" -f head_sha="$SHA" -f status=completed -f conclusion=neutral \
-              -f "output[title]=$serious HIGH or CRITICAL in $FOLDERS" -F "output[summary]=@scan.md"
-          fi
+          echo "::error::A check failed. Open the red one to see why."
+          exit 1
