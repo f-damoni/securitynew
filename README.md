@@ -26,7 +26,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
-- **Dependabot** opens a pull request when there is a newer version of a GitHub Action or the Azure provider.
+- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -48,6 +48,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform |
+| `apps/demo-app/` | Tiny example app, only there to show the SBOM |
+| `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
 ## Words to know
@@ -55,6 +57,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - **Module**: Terraform code you write once and use many times.
 - **Plan**: a preview of the changes. **Apply**: makes the changes.
 - **State**: Terraform's record of what it created, kept in its own storage account.
+- **SBOM**: the list of all packages inside an app, like the ingredients on food.
 - **OIDC**: GitHub logs in to Azure with a short-lived token, so no password is stored.
 
 ## First-time setup
