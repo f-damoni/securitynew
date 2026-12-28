@@ -48,6 +48,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform |
+| `apps/demo-app/` | Tiny example app, only there to show the SBOM |
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
