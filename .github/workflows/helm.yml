@@ -1,0 +1,69 @@
+# HELM: check a Helm chart (a package for Kubernetes). Free, and it needs no cluster.
+#   STEP 1  download the code
+#   STEP 2  lint the chart, check its security settings, check the packages in its container image
+#   STEP 3  pull request: add a grey "Security warning" if a problem is HIGH or CRITICAL
+#   STEP 4  save the SBOM of the container image, so you can download it
+#
+# A lint mistake turns this check red. Security problems only warn.
+# It does NOT deploy: this example has no Kubernetes cluster.
+# Try step 2 yourself: bash scripts/helm.sh charts/demo-app
+name: Helm
+
+# When does it start?
+on:
+  # On a pull request, but only if the chart changed.
+  pull_request:
+    paths: &paths
+      - charts/demo-app/** # <- chart
+  # After a merge to main, for the same folder ("*paths" uses the list again).
+  push:
+    branches: [main]
+    paths: *paths
+  # By hand: Actions tab -> Run workflow.
+  workflow_dispatch:
+
+# By default the workflow may only read the code.
+permissions:
+  contents: read
+
+# Use bash for every "run" line.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  helm:
+    name: Check Helm chart
+    runs-on: ubuntu-latest # a free Linux computer from GitHub
+    timeout-minutes: 10 # stop if it hangs
+    # Extra rights, only for this job.
+    permissions:
+      contents: read
+      checks: write # to show the "Security warning" on the pull request
+    steps:
+      # STEP 1: download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # STEP 2: run all checks and write the Summary page.
+      - name: Check the chart and its image
+        run: bash scripts/helm.sh charts/demo-app # <- chart
+
+      # STEP 3, only on a pull request: add a grey warning if a problem is HIGH or CRITICAL.
+      # It does not block the merge. Pull requests from forks may not add checks, so they skip it.
+      - name: Show a warning on the pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/pr-warning.sh "⚠️ Security warning (Helm)" helm.md charts/demo-app # <- chart
+
+      # STEP 4: keep the SBOM file for 30 days. Download it from the run page under "Artifacts".
+      - name: Save the SBOM file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-helm-demo-app
+          path: image.cdx.json
+          if-no-files-found: error
+          retention-days: 30

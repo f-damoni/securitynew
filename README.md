@@ -26,7 +26,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
-- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
+- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. A HIGH or CRITICAL problem adds a grey **Security warning (packages)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
+- **Helm** checks the example chart (`charts/demo-app`) when it changes. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -50,6 +51,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform |
 | `apps/demo-app/` | Tiny example app, only there to show the SBOM |
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
+| `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
+| `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
 ## Words to know
@@ -58,6 +61,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - **Plan**: a preview of the changes. **Apply**: makes the changes.
 - **State**: Terraform's record of what it created, kept in its own storage account.
 - **SBOM**: the list of all packages inside an app, like the ingredients on food.
+- **Helm chart**: a package that installs an app in Kubernetes.
 - **OIDC**: GitHub logs in to Azure with a short-lived token, so no password is stored.
 
 ## First-time setup

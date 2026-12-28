@@ -1,10 +1,12 @@
 # SBOM: the list of all packages inside an app, like the ingredients on food (tool: Trivy, free)
-#   1. makes the SBOM of the example app
-#   2. checks the packages for known vulnerabilities (only warns)
-#   3. shows both on the Summary page, and saves the SBOM file there under "Artifacts"
-#   4. after a merge: sends the vulnerabilities to the Security tab
+#   STEP 1  download the code
+#   STEP 2  make the SBOM, check the packages for known vulnerabilities, show both on the Summary page
+#   STEP 3  pull request: add a grey "Security warning" if a problem is HIGH or CRITICAL
+#   STEP 4  save the SBOM file, so you can download it
+#   STEP 5  after a merge: send the vulnerabilities to the Security tab
 #
-# The steps are in scripts/sbom.sh. Try it yourself: bash scripts/sbom.sh apps/demo-app
+# Problems only warn, they never block the merge.
+# Try step 2 yourself: bash scripts/sbom.sh apps/demo-app
 name: SBOM
 
 # When does it start?
@@ -20,9 +22,11 @@ on:
   # By hand: Actions tab -> Run workflow.
   workflow_dispatch:
 
+# By default the workflow may only read the code.
 permissions:
   contents: read
 
+# Use bash for every "run" line.
 defaults:
   run:
     shell: bash
@@ -30,23 +34,37 @@ defaults:
 jobs:
   sbom:
     name: Make and check SBOM
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-latest # a free Linux computer from GitHub
+    timeout-minutes: 10 # stop if it hangs
+    # Extra rights, only for this job.
     permissions:
       contents: read
       security-events: write # to fill the Security tab
+      checks: write # to show the "Security warning" on the pull request
     steps:
-      # Download the code. The long code pins the exact version, so nobody can swap it.
+      # STEP 1: download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # STEP 2: list all packages, look for known vulnerabilities, write the Summary page.
+      # Makes: sbom.cdx.json (the SBOM), sbom.md (the list to read), sbom.sarif (for the Security tab).
       - name: Make and check the SBOM
         env:
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }} # for the links to the code
         run: bash scripts/sbom.sh apps/demo-app # <- app
 
-      # Download it from the run page, for example to send it to a customer.
+      # STEP 3, only on a pull request: add a grey warning if a problem is HIGH or CRITICAL.
+      # It does not block the merge. Pull requests from forks may not add checks, so they skip it.
+      - name: Show a warning on the pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/pr-warning.sh "⚠️ Security warning (packages)" sbom.md apps/demo-app # <- app
+
+      # STEP 4: keep the SBOM file for 30 days.
+      # Download it from the run page under "Artifacts", for example to send it to a customer.
       - name: Save the SBOM file
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -55,6 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # STEP 5, only after a merge or by hand: send the vulnerabilities to the Security tab.
       # Not on a pull request: the Security tab shows what is really on main.
       # Alerts close by themselves when a later check no longer finds them.
       - name: Send vulnerabilities to the Security tab

@@ -51,13 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           FOLDERS: ${{ inputs.folders }}
-        run: |
-          serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
-          if [ "$serious" -gt 0 ]; then
-            gh api "repos/$GITHUB_REPOSITORY/check-runs" --silent \
-              -f name="⚠️ Security warning" -f head_sha="$SHA" -f status=completed -f conclusion=neutral \
-              -f "output[title]=$serious HIGH or CRITICAL in $FOLDERS" -F "output[summary]=@scan.md"
-          fi
+        run: bash scripts/pr-warning.sh "⚠️ Security warning" scan.md "$FOLDERS"
 
       # Alerts close by themselves when a later scan of main no longer finds them.
       - name: Send findings to the Security tab
