@@ -17,5 +17,5 @@ permissions:
 
 jobs:
   lint:
-    name: changed-folders # the merge rule needs "changed-folders / lint"
+    name: Changed folders # the merge rule needs "Changed folders / Check Terraform code"
     uses: ./.github/workflows/reusable-lint.yml

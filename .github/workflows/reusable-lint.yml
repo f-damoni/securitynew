@@ -20,7 +20,7 @@ defaults:
 
 jobs:
   lint:
-    name: lint
+    name: Check Terraform code
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
