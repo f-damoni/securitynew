@@ -1,8 +1,8 @@
 # DEPLOY DEV NETWORK
 # This file decides WHEN to deploy. The steps are in reusable-terraform.yml.
 #
-#   Pull request  -> lint, security and plan (Azure does not change)
-#   Merge to main -> the same checks, then it WAITS for your approval, then apply
+#   Pull request  -> plan only (Azure does not change). lint.yml and scan.yml do the other checks.
+#   Merge to main -> lint, security and plan, then it WAITS for your approval, then apply
 #
 # To add another part: copy envs/dev/network and this file, then change the lines marked "<-".
 name: Deploy dev network
