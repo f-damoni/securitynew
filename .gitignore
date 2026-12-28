@@ -8,3 +8,4 @@ trivy.json
 trivy.sarif
 init.log
 *_override.tf
+parts.txt
