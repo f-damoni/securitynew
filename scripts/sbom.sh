@@ -23,26 +23,27 @@ trivy convert -q --format sarif sbom.json | jq --arg app "$app" --argjson lines 
     ($lines[.message.text | capture("Package: (?<name>[^\\s]+)").name] // 1) as $line
     | .locations[].physicalLocation |= (.artifactLocation.uri |= "\($app)/\(.)" | .region = {startLine: $line}))' > sbom.sarif
 
-# In the pipeline, every package in the lists links to its line in the code.
+# The "Where" column: file and line, for example requirements.txt:7. In the pipeline it links to the code.
 file=""
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then
   file="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/${COMMIT:-$GITHUB_SHA}/$app/requirements.txt"
 fi
 # shellcheck disable=SC2016 # these are jq variables, not bash
-link='def link($text; $name): if $file == "" then $text
-  else "[\($text)](\($file)\(if $lines[$name] then "#L\($lines[$name])" else "" end))" end;'
+where='def where($name): $lines[$name] as $line
+  | "requirements.txt\(if $line then ":\($line)" else "" end)"
+  | if $file == "" then . else "[\(.)](\($file)\(if $line then "#L\($line)" else "" end))" end;'
 
-packages=$(jq -r --arg file "$file" --argjson lines "$lines" "$link"'
+packages=$(jq -r --arg file "$file" --argjson lines "$lines" "$where"'
   [.components[]? | select(.purl)] | sort_by(.name)
-  | .[] | "| \(link(.name; .name)) | \(.version) |"' sbom.cdx.json | tr -d '\r')
+  | .[] | "| \(.name) | \(.version) | \(where(.name)) |"' sbom.cdx.json | tr -d '\r')
 if [ -z "$packages" ]; then
   echo "::error title=Empty SBOM::No packages found in $app. Is there a requirements.txt?"
   exit 1
 fi
-problems=$(jq -r --arg file "$file" --argjson lines "$lines" "$link"'
+problems=$(jq -r --arg file "$file" --argjson lines "$lines" "$where"'
   [.Results[]?.Vulnerabilities[]?]
   | sort_by({CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3}[.Severity] // 4)
-  | .[] | "| \(.Severity) | \(.VulnerabilityID) | \(link("\(.PkgName) \(.InstalledVersion)"; .PkgName)) | \(.FixedVersion // "no fix yet") |"' sbom.json | tr -d '\r')
+  | .[] | "| \(.Severity) | \(if .PrimaryURL then "[\(.VulnerabilityID)](\(.PrimaryURL))" else .VulnerabilityID end) | \(.PkgName) \(.InstalledVersion) | \(where(.PkgName)) | \(.FixedVersion // "no fix yet") |"' sbom.json | tr -d '\r')
 
 {
   echo "## Vulnerabilities in $app"
@@ -50,15 +51,15 @@ problems=$(jq -r --arg file "$file" --argjson lines "$lines" "$link"'
   if [ -z "$problems" ]; then
     echo "No known vulnerabilities."
   else
-    echo "| Severity | ID | Package | Fixed in |"
-    echo "|---|---|---|---|"
+    echo "| Severity | ID | Package | Where | Fixed in |"
+    echo "|---|---|---|---|---|"
     echo "$problems"
   fi
   echo
   echo "## Packages in $app (SBOM)"
   echo
-  echo "| Package | Version |"
-  echo "|---|---|"
+  echo "| Package | Version | Where |"
+  echo "|---|---|---|"
   echo "$packages"
 } > sbom.md
 cat sbom.md
