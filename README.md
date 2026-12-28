@@ -44,6 +44,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-terraform.yml` | Reusable steps for every deploy: lint, security, plan, approval, apply |
 | `.github/workflows/azure-check.yml` | Weekly check: is Azure still the same as the code? |
 | `.github/workflows/reusable-plan.yml` | Reusable plan steps |
+| `.github/workflows/reusable-apply.yml` | Reusable apply steps, after your approval |
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform |
