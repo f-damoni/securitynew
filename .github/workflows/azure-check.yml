@@ -9,6 +9,7 @@ name: Azure check
 
 # When does it start?
 on:
+  pull_request:
   schedule:
     - cron: "37 5 * * 1" # every Monday, 05:37 UTC
   workflow_dispatch: # by hand: Actions tab -> Run workflow
