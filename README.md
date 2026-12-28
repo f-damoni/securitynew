@@ -25,6 +25,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/storage` or `modules/storage-account` | Deploy dev storage |
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
+- Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
+- **Dependabot** opens a pull request when there is a newer version of a GitHub Action or the Azure provider.
 - To see the lists: pull request -> **Checks** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -40,6 +42,8 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
 | `.github/workflows/reusable-terraform.yml` | Reusable steps for every deploy: lint, security, plan, approval, apply |
+| `.github/workflows/azure-check.yml` | Weekly check: is Azure still the same as the code? |
+| `.github/workflows/reusable-plan.yml` | Reusable plan steps |
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform |
@@ -65,7 +69,8 @@ bash scripts/setup.sh
 1. Copy `envs/dev/storage` to a new folder, for example `envs/dev/storage-logs`.
 2. In its `main.tf`, change the account name (for example `stlogsdev`).
 3. Copy `deploy-dev-storage.yml` to `deploy-dev-storage-logs.yml`. Change its `name:` and the lines marked `# <- folder`.
-4. Open a pull request.
+4. Add the new folder to the list in `azure-check.yml`.
+5. Open a pull request.
 
 ## Cost
 

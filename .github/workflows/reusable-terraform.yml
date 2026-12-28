@@ -29,36 +29,16 @@ defaults:
   run:
     shell: bash
 
-# Used by plan and apply. Login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
-env:
-  ARM_USE_OIDC: "true"
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
-  FOLDER: ${{ inputs.folder }}
-
 jobs:
   # Shows what would change in Azure. Changes nothing.
   plan:
-    name: Plan changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: plan
+    uses: ./.github/workflows/reusable-plan.yml
+    with:
+      folder: ${{ inputs.folder }}
     permissions:
       contents: read
       id-token: write
-    env:
-      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }} # read-only login
-    steps:
-      # Download the code. The long code pins the exact version, so nobody can swap it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Install Terraform, the same version every time.
-      - uses: ./.github/actions/setup-terraform
-
-      - name: Plan
-        run: bash scripts/plan.sh "$FOLDER" -lock=false # read-only: can't take a lock
 
   # Checks only this folder and its module. A problem stops the deploy.
   lint:
@@ -97,7 +77,13 @@ jobs:
       contents: read
       id-token: write
     env:
+      # Login to Azure with a short-lived token (OIDC). These are IDs, not passwords.
+      ARM_USE_OIDC: "true"
       ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }} # may change Azure
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
+      FOLDER: ${{ inputs.folder }}
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
