@@ -8,13 +8,11 @@ name: SBOM
 
 # When does it start?
 on:
-  # On a pull request, but only if the app or its check changed.
+  # On a pull request, but only if the app changed.
   pull_request:
     paths: &paths
       - apps/demo-app/** # <- app
-      - scripts/sbom.sh
-      - .github/workflows/sbom.yml
-  # After a merge to main, for the same files ("*paths" uses the list again).
+  # After a merge to main, for the same folder ("*paths" uses the list again).
   push:
     branches: [main]
     paths: *paths
