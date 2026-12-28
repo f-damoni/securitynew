@@ -73,8 +73,7 @@ bash scripts/setup.sh
 1. Copy `envs/dev/storage` to a new folder, for example `envs/dev/storage-logs`.
 2. In its `main.tf`, change the account name (for example `stlogsdev`).
 3. Copy `deploy-dev-storage.yml` to `deploy-dev-storage-logs.yml`. Change its `name:` and the lines marked `# <- folder`.
-4. Add the new folder to the list in `azure-check.yml`.
-5. Open a pull request.
+4. Open a pull request.
 
 ## Cost
 
