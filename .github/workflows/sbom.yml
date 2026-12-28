@@ -1,11 +1,12 @@
 # SBOM: the list of all packages inside an app, like the ingredients on food (tool: Trivy, free)
-#   1. makes the SBOM of the example app
-#   2. checks the packages for known vulnerabilities (only warns)
-#   3. shows both on the Summary page, and saves the SBOM file there under "Artifacts"
-#   4. on a pull request: adds a grey "Security warning" if a problem is HIGH or CRITICAL
-#   5. after a merge: sends the vulnerabilities to the Security tab
+#   STEP 1  download the code
+#   STEP 2  make the SBOM, check the packages for known vulnerabilities, show both on the Summary page
+#   STEP 3  pull request: add a grey "Security warning" if a problem is HIGH or CRITICAL
+#   STEP 4  save the SBOM file, so you can download it
+#   STEP 5  after a merge: send the vulnerabilities to the Security tab
 #
-# The steps are in scripts/sbom.sh. Try it yourself: bash scripts/sbom.sh apps/demo-app
+# Problems only warn, they never block the merge.
+# Try step 2 yourself: bash scripts/sbom.sh apps/demo-app
 name: SBOM
 
 # When does it start?
