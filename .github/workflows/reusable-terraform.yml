@@ -1,11 +1,11 @@
-# SHARED STEPS FOR EVERY DEPLOY
-# Never starts by itself: the deploy-dev-*.yml files call it.
+# SHARED STEPS FOR EVERY PULL REQUEST AND DEPLOY
+# Never starts by itself: pull-request.yml and the deploy-dev-*.yml files call it.
 #
 #   lint     ─┐
 #   security ─┼─> WAIT for your approval ─> apply (only on main)
 #   plan     ─┘
 #
-# Pull requests are checked by pull-request.yml, with the same scripts.
+# On a pull request it does the same, but skips the approval and the apply.
 #
 # Two Azure logins: "plan" can only read, "apply" can change things but only after approval.
 name: Reusable - Terraform
@@ -38,7 +38,7 @@ jobs:
       contents: read
       id-token: write
 
-  # Checks only this folder and its module. A problem stops the deploy.
+  # Checks only this folder and its module. A problem blocks the merge and stops the deploy.
   lint:
     name: lint
     uses: ./.github/workflows/reusable-lint.yml
@@ -56,12 +56,13 @@ jobs:
       folders: ${{ inputs.folder }} ${{ inputs.module }}
     permissions:
       contents: read
+      checks: write # to show the "Security warning" on the pull request
 
   # Changes Azure. Runs only on main, and only after you approve.
   apply:
     name: apply
     needs: [lint, security, plan] # approval comes after all three
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     uses: ./.github/workflows/reusable-apply.yml
     with:
       folder: ${{ inputs.folder }}

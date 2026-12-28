@@ -1,5 +1,5 @@
 # SHARED TERRAFORM CODE CHECK: format, validate and TFLint (free)
-# Never starts by itself. Called by every deploy (reusable-terraform.yml).
+# Never starts by itself. Called by reusable-terraform.yml, for the pull request and the deploy.
 name: Reusable - lint
 
 on:
