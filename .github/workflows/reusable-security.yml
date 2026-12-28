@@ -19,7 +19,7 @@ defaults:
     shell: bash
 
 jobs:
-  check:
+  scan: # keep this name: GitHub uses it to match alerts in the Security tab
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
