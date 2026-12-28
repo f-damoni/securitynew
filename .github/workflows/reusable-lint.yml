@@ -12,7 +12,9 @@ on:
         type: string
         default: ""
 
-# No "permissions" here: the job gets the rights of the workflow that calls it.
+# This check only needs to read the code.
+permissions:
+  contents: read
 
 defaults:
   run:
