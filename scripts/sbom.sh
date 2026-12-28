@@ -12,7 +12,9 @@ trivy() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$IMAGE" 
 rm -f sbom.cdx.json sbom.json sbom.md sbom.sarif
 trivy fs -q --format cyclonedx -o sbom.cdx.json "$app" # 1. make the SBOM
 trivy sbom -q --format json -o sbom.json sbom.cdx.json # 2. check the packages in it
-trivy convert -q --format sarif -o sbom.sarif sbom.json # 3. the same result, for the Security tab
+# 3. The same result for the Security tab. Adds the folder to the file name, so the link there opens the right file.
+trivy convert -q --format sarif sbom.json |
+  jq --arg app "$app" '(.runs[].results[]?.locations[]?.physicalLocation.artifactLocation.uri) |= "\($app)/\(.)"' > sbom.sarif
 
 packages=$(jq -r '.components[]? | select(.purl) | "| \(.name) | \(.version) |"' sbom.cdx.json | tr -d '\r' | sort)
 if [ -z "$packages" ]; then
