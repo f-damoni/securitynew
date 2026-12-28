@@ -2,7 +2,7 @@
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
 # Updates the Security tab, and turns red on a HIGH or CRITICAL problem.
 #
-# On pull requests, pull-request.yml checks the part you changed.
+# On pull requests, the deploy workflows check the part you changed.
 # This file decides WHEN to scan. The steps are in reusable-security.yml.
 name: Security scan
 
