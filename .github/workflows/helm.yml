@@ -3,6 +3,7 @@
 #   STEP 2  lint the chart, check its security settings, check the packages in its container image
 #   STEP 3  pull request: add a grey "Security warning" if a problem is HIGH or CRITICAL
 #   STEP 4  save the SBOM of the container image, so you can download it
+#   STEP 5  after a merge: send the vulnerabilities of the image to the Security tab
 #
 # A lint mistake turns this check red. Security problems only warn.
 # It does NOT deploy: this example has no Kubernetes cluster.
@@ -39,6 +40,7 @@ jobs:
     # Extra rights, only for this job.
     permissions:
       contents: read
+      security-events: write # to fill the Security tab
       checks: write # to show the "Security warning" on the pull request
     steps:
       # STEP 1: download the code. The long code pins the exact version, so nobody can swap it.
@@ -67,3 +69,13 @@ jobs:
           path: image.cdx.json
           if-no-files-found: error
           retention-days: 30
+
+      # STEP 5, only after a merge or by hand: send the vulnerabilities of the image to the Security tab.
+      # The settings of the chart are not sent here: the Monday scan (scan.yml) already does that.
+      # Alerts close by themselves when a later check no longer finds them.
+      - name: Send vulnerabilities to the Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: image.sarif
+          category: helm-image # keeps these results apart from the other checks
