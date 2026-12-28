@@ -1,5 +1,5 @@
-# SHARED STEPS FOR EVERY DEPLOY
-# Never starts by itself: the deploy-dev-*.yml files call it.
+# SHARED STEPS FOR EVERY PULL REQUEST AND DEPLOY
+# Never starts by itself: pull-request.yml and the deploy-dev-*.yml files call it.
 #
 #   lint     ─┐
 #   security ─┼─> WAIT for your approval ─> apply (only on main)
@@ -38,7 +38,7 @@ jobs:
       contents: read
       id-token: write
 
-  # Checks only this folder and its module. A problem stops the deploy.
+  # Checks only this folder and its module. A problem blocks the merge and stops the deploy.
   lint:
     name: lint
     uses: ./.github/workflows/reusable-lint.yml

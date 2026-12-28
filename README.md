@@ -15,19 +15,19 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
       Terraform apply -> Azure is updated
 ```
 
-- The lint runs on every pull request, for the parts you changed. Any problem blocks the merge. Check it yourself first with `bash scripts/lint.sh`.
-- Each deploy workflow checks **its own part only**, on the pull request and again after the merge (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
+- A pull request checks only the parts you changed, all on **one page**. A lint or plan problem blocks the merge. Check the lint yourself first with `bash scripts/lint.sh`.
+- After the merge, each deploy workflow checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
 - The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
-- Plan and deploy run only for the part you changed:
+- The deploy runs only for the part you changed:
 
-| You change | Workflow that runs |
+| You change | Workflow that runs after the merge |
 |---|---|
 | `envs/dev/storage` or `modules/storage-account` | Deploy dev storage |
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **Dependabot** opens a pull request when there is a newer version of a GitHub Action or the Azure provider.
-- To see everything on one page: pull request -> **Checks** -> **Deploy dev storage** (or network) -> open the run -> **Summary**.
+- To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
 ## Folders
@@ -37,11 +37,11 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/storage/` | The dev storage account: its name and settings |
 | `envs/dev/network/` | The dev network: its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
-| `.github/workflows/lint.yml` | Lint of the changed parts: format, validate and TFLint |
+| `.github/workflows/pull-request.yml` | All checks of a pull request, on one page |
 | `.github/workflows/scan.yml` | Security scan of the whole repo, every Monday |
 | `.github/workflows/deploy-dev-storage.yml` | When to deploy dev storage |
 | `.github/workflows/deploy-dev-network.yml` | When to deploy dev network |
-| `.github/workflows/reusable-terraform.yml` | Reusable steps for every deploy: lint, security, plan, approval, apply |
+| `.github/workflows/reusable-terraform.yml` | Reusable steps for every pull request and deploy: lint, security, plan, approval, apply |
 | `.github/workflows/azure-check.yml` | Weekly check: is Azure still the same as the code? |
 | `.github/workflows/reusable-plan.yml` | Reusable plan steps |
 | `.github/workflows/reusable-apply.yml` | Reusable apply steps, after your approval |
