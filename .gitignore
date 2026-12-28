@@ -11,3 +11,4 @@ init.log
 sbom.cdx.json
 sbom.json
 sbom.md
+sbom.sarif

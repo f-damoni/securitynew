@@ -2,6 +2,7 @@
 #   1. makes the SBOM of the example app
 #   2. checks the packages for known vulnerabilities (only warns)
 #   3. shows both on the Summary page, and saves the SBOM file there under "Artifacts"
+#   4. after a merge: sends the vulnerabilities to the Security tab
 #
 # The steps are in scripts/sbom.sh. Try it yourself: bash scripts/sbom.sh apps/demo-app
 name: SBOM
@@ -31,6 +32,9 @@ jobs:
     name: Make and check SBOM
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # to fill the Security tab
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,3 +52,12 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
           retention-days: 30
+
+      # Not on a pull request: the Security tab shows what is really on main.
+      # Alerts close by themselves when a later check no longer finds them.
+      - name: Send vulnerabilities to the Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sbom.sarif
+          category: sbom # keeps these results apart from the Monday scan
