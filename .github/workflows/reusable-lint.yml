@@ -19,8 +19,8 @@ defaults:
     shell: bash
 
 jobs:
-  check:
-    name: check
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

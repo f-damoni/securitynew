@@ -17,5 +17,5 @@ permissions:
 
 jobs:
   lint:
-    name: lint-changed-folders # the merge rule needs "lint-changed-folders / check"
+    name: changed-folders # the merge rule needs "changed-folders / lint"
     uses: ./.github/workflows/reusable-lint.yml

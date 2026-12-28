@@ -93,6 +93,6 @@ echo "== Rule: main changes only through a pull request with a passed lint"
      "dismiss_stale_reviews_on_push": false, "require_code_owner_review": false,
      "require_last_push_approval": false, "required_review_thread_resolution": false}},
    {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": true,
-     "required_status_checks": [{"context": "lint-changed-folders / check"}]}}]}
+     "required_status_checks": [{"context": "changed-folders / lint"}]}}]}
 JSON
 echo "Done."
