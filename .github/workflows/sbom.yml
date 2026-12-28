@@ -1,0 +1,50 @@
+# SBOM: the list of all packages inside an app, like the ingredients on food (tool: Trivy, free)
+#   1. makes the SBOM of the example app
+#   2. checks the packages for known vulnerabilities (only warns)
+#   3. shows both on the Summary page, and saves the SBOM file there under "Artifacts"
+#
+# The steps are in scripts/sbom.sh. Try it yourself: bash scripts/sbom.sh apps/demo-app
+name: SBOM
+
+# When does it start?
+on:
+  # On a pull request, but only if the app changed.
+  pull_request:
+    paths: &paths
+      - apps/demo-app/** # <- app
+  # After a merge to main, for the same folder ("*paths" uses the list again).
+  push:
+    branches: [main]
+    paths: *paths
+  # By hand: Actions tab -> Run workflow.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sbom:
+    name: Make and check SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make and check the SBOM
+        run: bash scripts/sbom.sh apps/demo-app # <- app
+
+      # Download it from the run page, for example to send it to a customer.
+      - name: Save the SBOM file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-demo-app
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
