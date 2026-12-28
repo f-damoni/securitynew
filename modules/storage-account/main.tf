@@ -33,3 +33,4 @@ resource "azurerm_storage_account" "this" {
     bypass         = ["AzureServices"]
   }
 }
+# test
