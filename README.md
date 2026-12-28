@@ -27,7 +27,6 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
-- **Dependabot** opens a pull request when there is a newer version of a GitHub Action, the Azure provider or a Python package.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
