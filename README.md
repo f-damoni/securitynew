@@ -26,7 +26,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
-- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
+- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. A HIGH or CRITICAL problem adds a grey **Security warning (packages)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
