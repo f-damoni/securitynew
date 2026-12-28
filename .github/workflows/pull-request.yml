@@ -1,0 +1,71 @@
+# PULL REQUEST CHECK: everything on one page
+#
+#   Find changes ─> for every part you changed (storage, network, ...):
+#                     lint     -> a problem blocks the merge
+#                     plan     -> list of changes, Azure does not change
+#                     security -> list of problems, only warns
+#                ─> Ready to merge (the merge rule waits for this one)
+#
+# A new folder in envs/ is found by itself, so this file never needs a change.
+name: Pull request
+
+on:
+  pull_request: # every pull request
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Find changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.find.outputs.parts }}
+    steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # also get the version before the pull request, to see what changed
+
+      - name: Find the changed parts
+        id: find
+        run: bash scripts/changed-parts.sh | tee -a "$GITHUB_OUTPUT"
+
+  # Runs once for every changed part, with the same steps as the deploy. Never applies.
+  part:
+    name: ${{ matrix.part.name }}
+    needs: changes
+    if: needs.changes.outputs.parts != '[]' # nothing to do when no Terraform changed
+    strategy:
+      fail-fast: false # a problem in one part does not stop the check of the others
+      matrix:
+        part: ${{ fromJSON(needs.changes.outputs.parts) }}
+    uses: ./.github/workflows/reusable-terraform.yml
+    with:
+      folder: ${{ matrix.part.folder }}
+      module: ${{ matrix.part.module }}
+      environment: ${{ matrix.part.environment }}
+    permissions:
+      contents: read
+      id-token: write # Azure login without a stored password (OIDC), read-only on a pull request
+      checks: write # to show the "Security warning" on the pull request
+
+  # One result for all parts. Without it, the merge rule would need every part by name.
+  ready:
+    name: Ready to merge # the merge rule needs this name
+    needs: [changes, part]
+    if: always() # also after a problem, so it can turn red
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop the merge if something failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::A check failed. Open the red one to see why."
+          exit 1

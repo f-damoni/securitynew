@@ -1,8 +1,5 @@
 # SHARED TERRAFORM CODE CHECK: format, validate and TFLint (free)
-# Never starts by itself. Called by lint.yml and by every deploy (reusable-terraform.yml).
-#
-#   folders filled in -> checks only those folders (used by the deploys)
-#   folders empty     -> pull request: the changed folders. Otherwise: everything.
+# Never starts by itself. Called by reusable-terraform.yml, for the pull request and the deploy.
 name: Reusable - lint
 
 on:
@@ -10,7 +7,7 @@ on:
     inputs:
       folders: # for example "envs/dev/storage modules/storage-account"
         type: string
-        default: ""
+        required: true
 
 # This check only needs to read the code.
 permissions:
@@ -30,7 +27,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2 # also get the version before the pull request, to see what changed
 
       # Install Terraform, the same version every time.
       - uses: ./.github/actions/setup-terraform
@@ -40,20 +36,4 @@ jobs:
           FOLDERS: ${{ inputs.folders }}
         run: |
           read -ra folders <<< "$FOLDERS"
-          if [ ${#folders[@]} -gt 0 ] || [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            bash scripts/lint.sh "${folders[@]}" # no folders = everything
-            exit
-          fi
-          # The changed Terraform folders, for example envs/dev/storage
-          changed=$(git diff --name-only HEAD^1 HEAD | grep -oE '^(envs/[^/]+|modules)/[^/]+' | sort -u || true)
-          for folder in $changed; do
-            if [ -d "$folder" ]; then folders+=("$folder"); fi
-            # A changed module can break the folders that use it, so check those too.
-            if [[ $folder == modules/* ]]; then
-              for user in envs/*/*; do
-                if grep -q "$folder\"" "$user"/*.tf; then folders+=("$user"); fi
-              done
-            fi
-          done
-          if [ ${#folders[@]} -eq 0 ]; then echo "No Terraform changed."; exit; fi
           bash scripts/lint.sh "${folders[@]}"
