@@ -103,4 +103,3 @@ jq -s '.[0] * {runs: [.[0].runs[0] * {
 mv "$out/images.sarif.tmp" "$out/images.sarif"
 
 cat helm.md
-cat helm.md >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
