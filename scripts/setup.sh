@@ -105,10 +105,4 @@ echo "== Rule: main changes only through a pull request with a passed lint"
    {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": true,
      "required_status_checks": [{"context": "Ready to merge"}]}}]}
 JSON
-# Last, because GitHub refuses it until it has seen code in these languages.
-echo "== CodeQL checks the workflows and the example apps for insecure code"
-gh api -X PATCH "repos/$REPO/code-scanning/default-setup" --input - > /dev/null 2>&1 << 'JSON' ||
-{"state": "configured", "query_suite": "default", "languages": ["actions", "python", "javascript-typescript"]}
-JSON
-  echo "Not possible yet. Push the code, wait a day and run this script again."
 echo "Done."

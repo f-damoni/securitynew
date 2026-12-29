@@ -38,7 +38,7 @@ There are no unit tests. After changing a workflow or script, run `bash scripts/
 
 **Security only warns, lint and plan block.** HIGH or CRITICAL problems add a grey check through the shared step `.github/actions/report-findings` (Summary, grey check, Security tab, red on Monday), which counts table rows that start with `| HIGH ` or `| CRITICAL `; keep that format in `scan.md`, `sbom.md`, `helm.md` and `secrets.md`. Our own secret rules are in `trivy-secret.yaml`; `scan.sh` uses them too. The SBOM, Helm and Secrets workflows are separate and never block a merge. Every Monday `scan.yml`, `sbom.yml` and `helm.yml` turn red on such problems, and `azure-check.yml` turns red if Azure differs from the code.
 
-**Security tab.** Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`, `secrets`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand. CodeQL is a repo setting (default setup, see `scripts/setup.sh`), not a workflow file.
+**Security tab.** Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`, `secrets`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand.
 
 ## Conventions
 
