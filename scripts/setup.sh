@@ -81,6 +81,9 @@ JSON
 [ -n "$(gh api "repos/$REPO/environments/dev/deployment-branch-policies" --jq '.branch_policies[] | select(.name == "main") | .name')" ] ||
   gh api -X POST "repos/$REPO/environments/dev/deployment-branch-policies" -f name=main > /dev/null
 
+echo "== Only actions with a pinned version may run"
+gh api -X PUT "repos/$REPO/actions/permissions" -F enabled=true -f allowed_actions=all -F sha_pinning_required=true > /dev/null
+
 echo "== Rule: main changes only through a pull request with a passed lint"
 [ -n "$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .name')" ] ||
   gh api -X POST "repos/$REPO/rulesets" --input - > /dev/null << 'JSON'

@@ -6,8 +6,9 @@
 set -euo pipefail
 
 image=${1%@*} # without the exact code
-CRANE="gcr.io/go-containerregistry/crane@sha256:a7c3de7971100561a150ba68fd3f4beff59555320f7273acaedcfa58fa59a5c7"
-crane() { MSYS_NO_PATHCONV=1 docker run --rm "$CRANE" "$@" | tr -d '\r'; }
+# shellcheck source=scripts/tools.sh
+source "$(dirname "$0")/tools.sh" # the versions of the tools
+crane() { MSYS_NO_PATHCONV=1 docker run --rm "$CRANE_IMAGE" "$@" | tr -d '\r'; }
 
 repo=$image
 tag=latest

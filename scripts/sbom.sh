@@ -5,9 +5,10 @@
 set -euo pipefail
 
 app=$1
-IMAGE="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+# shellcheck source=scripts/tools.sh
+source "$(dirname "$0")/tools.sh" # the versions of the tools
 ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
-trivy() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$IMAGE" "$@"; }
+trivy() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$TRIVY_IMAGE" "$@"; }
 
 rm -f sbom.cdx.json sbom.json sbom.md sbom.sarif
 trivy fs -q --format cyclonedx -o sbom.cdx.json "$app" # 1. make the SBOM

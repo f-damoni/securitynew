@@ -5,8 +5,9 @@
 #   STEP 3  add a grey "Security warning" if a problem is HIGH or CRITICAL
 #   STEP 4  save the SBOM of every container image, so you can download it
 #   STEP 5  after a merge: send the vulnerabilities of the images to the Security tab
+#   STEP 6  every Monday: turn red if a problem is HIGH or CRITICAL
 #
-# A lint mistake turns this check red. Security problems only warn.
+# A lint mistake turns this check red. Security problems never block the merge.
 # It does NOT deploy: this example has no Kubernetes cluster.
 # Try step 2 yourself: bash scripts/helm.sh charts/demo-app
 name: Helm
@@ -21,6 +22,9 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # Every Monday, 06:17 UTC: new problems are found all the time, also when nothing changed here.
+  schedule:
+    - cron: "17 6 * * 1"
   # By hand: Actions tab -> Run workflow.
   workflow_dispatch:
 
@@ -80,3 +84,12 @@ jobs:
         with:
           sarif_file: helm-out/images.sarif
           category: helm-image # keeps these results apart from the other checks
+
+      # STEP 6, only on Monday: turn red on a HIGH or CRITICAL problem, so GitHub sends you a message.
+      - name: Turn red on a serious problem
+        if: github.event_name == 'schedule'
+        run: |
+          if grep -qE '^\| (HIGH|CRITICAL) ' helm.md; then
+            echo "::error::HIGH or CRITICAL problem found. See the Summary page."
+            exit 1
+          fi

@@ -6,18 +6,18 @@
 set -euo pipefail
 
 chart=$1
-HELM="alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba"
-TRIVY="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+# shellcheck source=scripts/tools.sh
+source "$(dirname "$0")/tools.sh" # the versions of the tools
 ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
 run() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$@"; }
-trivy() { run -v trivy-cache:/root/.cache/trivy "$TRIVY" "$@"; } # keeps the list of known problems, so it downloads once
+trivy() { run -v trivy-cache:/root/.cache/trivy "$TRIVY_IMAGE" "$@"; } # keeps the list of known problems, so it downloads once
 
 out=helm-out
 rm -rf "$out" helm.md
 mkdir "$out"
 
 echo "== 1. Lint: is the chart correct? A mistake stops here."
-run "$HELM" lint "$chart" --strict
+run "$HELM_IMAGE" lint "$chart" --strict
 
 echo "== 2. Security: are the settings in the chart safe?"
 bash scripts/scan.sh "$chart"
@@ -85,7 +85,7 @@ ${key:-image}: $newest
 }
 
 echo "== 3. Images: which packages are in them, are they safe, and is there a newer version?"
-images=$(run "$HELM" template demo "$chart" | tr -d '\r' | sed -nE 's/^ *(- )?image: *"?([^" ]+)"?$/\2/p' | sort -u)
+images=$(run "$HELM_IMAGE" template demo "$chart" | tr -d '\r' | sed -nE 's/^ *(- )?image: *"?([^" ]+)"?$/\2/p' | sort -u)
 if [ -z "$images" ]; then
   echo "::error title=No image found::There is no container image in $chart."
   exit 1
