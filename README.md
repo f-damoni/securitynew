@@ -17,7 +17,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 - A pull request checks only the parts you changed, all on **one page**. A lint or plan problem blocks the merge. Check the lint yourself first with `bash scripts/lint.sh`.
 - After the merge, each deploy workflow checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
-- The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
+- The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning (Terraform storage)** or **(Terraform network)** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
 - The deploy runs only for the part you changed:
 
 | You change | Workflow that runs after the merge |
@@ -26,7 +26,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/dev/network` or `modules/network` | Deploy dev network |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
-- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. A HIGH or CRITICAL problem adds a grey **Security warning (packages)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
+- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes. A HIGH or CRITICAL problem adds a grey **Security warning (App)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) when it changes. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.

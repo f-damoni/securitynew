@@ -61,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/pr-warning.sh "⚠️ Security warning (packages)" sbom.md apps/demo-app # <- app
+        run: bash scripts/pr-warning.sh "⚠️ Security warning (App)" sbom.md apps/demo-app # <- app
 
       # STEP 4: keep the SBOM file for 30 days.
       # Download it from the run page under "Artifacts", for example to send it to a customer.
