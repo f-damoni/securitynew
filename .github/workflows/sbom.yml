@@ -4,8 +4,9 @@
 #   STEP 3  add a grey "Security warning" if a problem is HIGH or CRITICAL
 #   STEP 4  save the SBOM file, so you can download it
 #   STEP 5  after a merge: send the vulnerabilities to the Security tab
+#   STEP 6  every Monday: turn red if a problem is HIGH or CRITICAL
 #
-# Problems only warn, they never block the merge.
+# Problems never block the merge.
 # Try step 2 yourself: bash scripts/sbom.sh apps/demo-app
 name: SBOM
 
@@ -19,6 +20,9 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # Every Monday, 05:57 UTC: new problems are found all the time, also when nothing changed here.
+  schedule:
+    - cron: "57 5 * * 1"
   # By hand: Actions tab -> Run workflow.
   workflow_dispatch:
 
@@ -82,3 +86,12 @@ jobs:
         with:
           sarif_file: sbom.sarif
           category: sbom # keeps these results apart from the Monday scan
+
+      # STEP 6, only on Monday: turn red on a HIGH or CRITICAL problem, so GitHub sends you a message.
+      - name: Turn red on a serious problem
+        if: github.event_name == 'schedule'
+        run: |
+          if grep -qE '^\| (HIGH|CRITICAL) ' sbom.md; then
+            echo "::error::HIGH or CRITICAL problem found. See the Summary page."
+            exit 1
+          fi

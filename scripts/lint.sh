@@ -5,7 +5,8 @@
 #   bash scripts/lint.sh envs/dev/network modules/network   -> check only these folders
 set -euo pipefail
 
-IMAGE="ghcr.io/terraform-linters/tflint:v0.66.0@sha256:65b9944a9274c4989492c1d79998c2801664bf8a55fddb4bd3a9e6d73a006ddc"
+# shellcheck source=scripts/tools.sh
+source "$(dirname "$0")/tools.sh" # the versions of the tools
 ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
 
 # No folders given = check all of them.
@@ -23,6 +24,6 @@ for folder in "$@"; do
   fi
 
   echo "== $folder: lint (TFLint)"
-  MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/data" -w "/data/$folder" "$IMAGE" --format=compact
+  MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/data" -w "/data/$folder" "$TFLINT_IMAGE" --format=compact
 done
 echo "All good."
