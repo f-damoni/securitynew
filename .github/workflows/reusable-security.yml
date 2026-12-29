@@ -51,7 +51,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           FOLDERS: ${{ inputs.folders }}
-        run: bash scripts/pr-warning.sh "⚠️ Security warning" scan.md "$FOLDERS"
+        run: |
+          part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
+          bash scripts/pr-warning.sh "⚠️ Security warning (Terraform ${part##*/})" scan.md "$FOLDERS"
 
       # Alerts close by themselves when a later scan of main no longer finds them.
       - name: Send findings to the Security tab
