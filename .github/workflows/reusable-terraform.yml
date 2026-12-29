@@ -59,10 +59,11 @@ jobs:
       checks: write # to show the grey "Security warning"
 
   # Changes Azure. Runs only on main, and only after you approve.
+  # No changes in the plan? Then it is skipped, and nobody has to approve.
   apply:
     name: apply
     needs: [lint, security, plan] # approval comes after all three
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.changes == 'true'
     uses: ./.github/workflows/reusable-apply.yml
     with:
       folder: ${{ inputs.folder }}

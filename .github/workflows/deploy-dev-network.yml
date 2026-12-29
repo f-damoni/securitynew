@@ -2,6 +2,7 @@
 # This file decides WHEN to deploy. The steps are in reusable-terraform.yml.
 #
 #   Merge to main -> lint, security and plan, then it WAITS for your approval, then apply
+#                    (no changes in the plan? then it stops there, without approval)
 #   Pull request  -> not here, see pull-request.yml
 #
 # To add another part: copy envs/dev/network and this file, then change the lines marked "<-".

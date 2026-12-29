@@ -43,6 +43,10 @@ rows=$(tg "$folder" show -json tfplan | jq -r '
 } > plan.md
 cat plan.md >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+# Tells the workflow if there is something to apply. Nothing to apply = nobody has to approve.
+if [ -n "$rows" ]; then changes=true; else changes=false; fi
+echo "changes=$changes" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+
 # Used by the weekly Azure check: the code did not change, so a difference was made by hand.
 if [ "${FAIL_ON_CHANGES:-false}" = true ] && [ -n "$rows" ]; then
   echo "::error title=Azure is different from the code::$folder. See the Summary page for the list."

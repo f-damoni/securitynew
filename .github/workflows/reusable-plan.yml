@@ -11,6 +11,9 @@ on:
       fail-on-changes: # true = turn red if Azure is different from the code
         type: boolean
         default: false
+    outputs:
+      changes: # "true" if Azure would change, otherwise "false"
+        value: ${{ jobs.plan.outputs.changes }}
 
 permissions:
   contents: read
@@ -24,6 +27,8 @@ jobs:
     name: Plan changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
     permissions:
       contents: read
       id-token: write
@@ -45,6 +50,7 @@ jobs:
       - uses: ./.github/actions/setup-terraform
 
       - name: Plan
+        id: plan
         env:
           FAIL_ON_CHANGES: ${{ inputs.fail-on-changes }}
         run: bash scripts/plan.sh "$FOLDER" -lock=false # read-only: can't take a lock
