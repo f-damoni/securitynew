@@ -18,6 +18,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - A pull request checks only the parts you changed, all on **one page**. A lint or plan problem blocks the merge. Only a test? Start the title with `TEST`, then nobody can merge it. Check the lint yourself first with `bash scripts/lint.sh`.
 - After the merge, each deploy workflow checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
 - The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning (Terraform storage)** or **(Terraform network)** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
+- If the plan has no changes, the deploy stops there and nobody has to approve.
 - The deploy runs only for the part you changed:
 
 | You change | Workflow that runs after the merge |
