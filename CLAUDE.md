@@ -12,7 +12,7 @@ All scripts run the same locally and in the pipeline, from the repo root in Bash
 bash scripts/lint.sh                                   # format, validate, TFLint for everything (no Azure login)
 bash scripts/lint.sh envs/dev/network modules/network  # only one part
 bash scripts/scan.sh [folders...]                      # Trivy; folders only filter what is listed -> scan.md
-bash scripts/sbom.sh apps/demo-app                     # SBOM and vulnerabilities -> sbom.md
+bash scripts/sbom.sh apps/demo-node                    # SBOM and vulnerabilities -> sbom.md
 bash scripts/helm.sh charts/demo-app                   # chart lint, settings, images, newest versions -> helm.md
 terragrunt hcl fmt --working-dir envs                  # fix the format of the .hcl files
 terraform fmt -recursive modules                       # fix the format of the .tf files
@@ -20,12 +20,7 @@ terraform fmt -recursive modules                       # fix the format of the .
 
 `scripts/plan.sh <folder>` needs an Azure login and `STATE_ACCOUNT`, `ARM_SUBSCRIPTION_ID`; normally let the pull request run it. `scripts/setup.sh` is the one-time setup of Azure, the logins and the GitHub settings.
 
-There are no unit tests. Check changed workflows and scripts with:
-
-```bash
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/repo" -w /repo rhysd/actionlint:latest
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/mnt" koalaman/shellcheck:stable -x scripts/*.sh
-```
+There are no unit tests. After changing a workflow or script, run `bash scripts/lint-pipeline.sh` (actionlint and ShellCheck; also blocks the merge).
 
 ## Architecture
 
@@ -42,7 +37,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/mnt" koalam
 
 **Security only warns, lint and plan block.** HIGH or CRITICAL problems add a grey check through `scripts/pr-warning.sh`, which counts table rows that start with `| HIGH ` or `| CRITICAL `; keep that format in `scan.md`, `sbom.md` and `helm.md`. The SBOM and Helm workflows are separate and never block a merge. Every Monday `scan.yml`, `sbom.yml` and `helm.yml` turn red on such problems, and `azure-check.yml` turns red if Azure differs from the code.
 
-**Security tab.** Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `helm-image`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand.
+**Security tab.** Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand. CodeQL is a repo setting (default setup, see `scripts/setup.sh`), not a workflow file.
 
 ## Conventions
 

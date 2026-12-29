@@ -73,9 +73,10 @@ gh variable set AZURE_PLAN_CLIENT_ID --repo "$REPO" --body "$PLAN_ID"
 gh variable set AZURE_DEPLOY_CLIENT_ID --repo "$REPO" --body "$DEPLOY_ID"
 gh variable set TFSTATE_ACCOUNT --repo "$REPO" --body "$STATE_ACCOUNT"
 
-echo "== Approval: environment 'dev' needs your click, main only"
+echo "== Approval: environment 'dev' needs your click, main only, admins can't skip it"
 gh api -X PUT "repos/$REPO/environments/dev" --input - > /dev/null << JSON
 {"reviewers": [{"type": "User", "id": $(gh api user --jq .id)}],
+ "can_admins_bypass": false,
  "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
 [ -n "$(gh api "repos/$REPO/environments/dev/deployment-branch-policies" --jq '.branch_policies[] | select(.name == "main") | .name')" ] ||
@@ -83,6 +84,17 @@ JSON
 
 echo "== Only actions with a pinned version may run"
 gh api -X PUT "repos/$REPO/actions/permissions" -F enabled=true -f allowed_actions=all -F sha_pinning_required=true > /dev/null
+
+echo "== Workflows of people from outside wait for your OK"
+gh api -X PUT "repos/$REPO/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors > /dev/null
+
+echo "== People can report a security problem in private (see SECURITY.md)"
+gh api -X PUT "repos/$REPO/private-vulnerability-reporting" > /dev/null
+
+echo "== CodeQL checks the workflows and the example apps for insecure code"
+gh api -X PATCH "repos/$REPO/code-scanning/default-setup" --input - > /dev/null << 'JSON'
+{"state": "configured", "query_suite": "default", "languages": ["actions", "python", "javascript-typescript"]}
+JSON
 
 echo "== Rule: main changes only through a pull request with a passed lint"
 [ -n "$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .name')" ] ||
