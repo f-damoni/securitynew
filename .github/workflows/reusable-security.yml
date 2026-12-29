@@ -43,15 +43,17 @@ jobs:
         if: always()
         run: if [ -f scan.md ]; then cat scan.md >> "$GITHUB_STEP_SUMMARY"; fi
 
-      # GitHub has no yellow status, so this adds a grey (neutral) check to the pull request.
+      # GitHub has no yellow status, so this adds a grey (neutral) check to the pull request or to the merge on main.
       # It does not block the merge. Pull requests from forks may not add checks, so they skip it.
-      - name: Show a warning on the pull request
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Show a grey warning
+        if: inputs.folders != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }} # the pull request, or the merge on main
           FOLDERS: ${{ inputs.folders }}
-        run: bash scripts/pr-warning.sh "⚠️ Security warning" scan.md "$FOLDERS"
+        run: |
+          part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
+          bash scripts/pr-warning.sh "⚠️ Security warning (Terraform ${part##*/})" scan.md "$FOLDERS"
 
       # Alerts close by themselves when a later scan of main no longer finds them.
       - name: Send findings to the Security tab
