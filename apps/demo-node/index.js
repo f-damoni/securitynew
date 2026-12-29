@@ -8,3 +8,6 @@ app.get("/", (request, response) => {
 });
 
 app.listen(3000, () => console.log("Open http://localhost:3000"));
+
+// Test only, not a real key.
+const apiKey = "fake-key-for-test-1";

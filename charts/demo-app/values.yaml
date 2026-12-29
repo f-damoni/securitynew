@@ -14,3 +14,6 @@ resources:
   limits:
     cpu: 200m
     memory: 64Mi
+
+# Test only, not a real password.
+# password: fake-password-for-test-2
