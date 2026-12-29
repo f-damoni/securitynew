@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Check a Helm chart. Needs no Kubernetes cluster and deploys nothing.
-# Writes helm.md (the lists to read) and image.cdx.json (the SBOM of the container image).
+# Writes helm.md (the lists to read), image.cdx.json (the SBOM of the container image)
+# and image.sarif (for the Security tab).
 # Runs the same locally and in the pipeline: bash scripts/helm.sh charts/demo-app
 set -euo pipefail
 
@@ -10,7 +11,7 @@ TRIVY="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb
 ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
 run() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$@"; }
 
-rm -f helm.md image.cdx.json image.json
+rm -f helm.md image.cdx.json image.json image.sarif
 
 echo "== 1. Lint: is the chart correct? A mistake stops here."
 run "$HELM" lint "$chart" --strict
@@ -26,6 +27,11 @@ if [ "$(wc -w <<< "$image")" -ne 1 ]; then
 fi
 run "$TRIVY" image -q --format cyclonedx -o image.cdx.json "$image"
 run "$TRIVY" sbom -q --format json -o image.json image.cdx.json
+
+# The same result for the Security tab. Every problem links to the image line in values.yaml, because that is where you fix it.
+line=$(grep -nm1 '^image:' "$chart/values.yaml" | cut -d: -f1 || true)
+run "$TRIVY" convert -q --format sarif image.json | jq --arg file "$chart/values.yaml" --argjson line "${line:-1}" '
+  .runs[].results[]?.locations = [{physicalLocation: {artifactLocation: {uri: $file}, region: {startLine: $line}}}]' > image.sarif
 
 packages=$(jq '[.components[]? | select(.purl)] | length' image.cdx.json)
 problems=$(jq -r '
