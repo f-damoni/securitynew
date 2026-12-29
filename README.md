@@ -53,6 +53,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
 | `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
 | `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
+| `scripts/newest-image.sh` | Finds the newest version of a container image |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
 ## Words to know
