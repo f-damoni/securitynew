@@ -1,4 +1,4 @@
-# Azure storage and network with Terraform and GitHub Actions
+# Azure storage and network with Terraform, Terragrunt and GitHub Actions
 
 Change code, open a pull request, check the results, merge, approve. GitHub then updates Azure.
 
@@ -24,11 +24,11 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 |---|---|
 | `envs/dev/storage` or `modules/storage-account` | Deploy dev storage |
 | `envs/dev/network` or `modules/network` | Deploy dev network |
+| `envs/root.hcl` or `envs/dev/env.hcl` | Both, because both use these settings |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (App)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
-- **Terragrunt** (`terragrunt/dev/network`) is a second way to deploy a network, to compare with `envs/dev/network`. It has its own workflow, with the same approval. A problem there shows red, but does not block the merge.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -36,8 +36,10 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 
 | Path | What it is |
 |---|---|
-| `envs/dev/storage/` | The dev storage account: its name and settings |
-| `envs/dev/network/` | The dev network: its name and IP range |
+| `envs/root.hcl` | Written once, used by every folder: where the state is and the Azure login |
+| `envs/dev/env.hcl` | The settings of dev: resource group, region, tags |
+| `envs/dev/storage/` | The dev storage account: only its name |
+| `envs/dev/network/` | The dev network: only its name and IP range |
 | `modules/storage-account/`, `modules/network/` | Reusable templates with the secure settings |
 | `.github/workflows/pull-request.yml` | All checks of a pull request, on one page |
 | `.github/workflows/scan.yml` | Security scan of the whole repo, every Monday |
@@ -49,17 +51,11 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-apply.yml` | Reusable apply steps, after your approval |
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
-| `.github/actions/setup-terraform/` | Reusable step: install Terraform |
+| `.github/actions/setup-terraform/` | Reusable step: install Terraform and Terragrunt |
 | `apps/demo-app/` | Tiny example app, only there to show the SBOM |
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
 | `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
 | `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
-| `terragrunt/` | The same network module, but deployed with Terragrunt |
-| `terragrunt/root.hcl` | Written once, used by every folder: where the state is and the Azure login |
-| `terragrunt/dev/env.hcl` | The settings of the dev environment: resource group, region, tags |
-| `terragrunt/dev/network/` | Only the name and IP range of this network |
-| `.github/workflows/terragrunt-dev-network.yml` | Check, plan, approval and apply for the Terragrunt network |
-| `.github/actions/setup-terragrunt/` | Reusable step: install Terragrunt |
 | `scripts/tools.sh` | The versions of the tools (Trivy, TFLint, Helm, crane), in one place |
 | `scripts/newest-image.sh` | Finds the newest version of a container image |
 | `scripts/` | The commands the workflows run, and the first-time setup |
@@ -85,7 +81,7 @@ bash scripts/setup.sh
 ## Add another storage account
 
 1. Copy `envs/dev/storage` to a new folder, for example `envs/dev/storage-logs`.
-2. In its `main.tf`, change the account name (for example `stlogsdev`).
+2. In its `terragrunt.hcl`, change the account name (for example `stlogsdev`) and delete the `generate "moved"` part.
 3. Copy `deploy-dev-storage.yml` to `deploy-dev-storage-logs.yml`. Change its `name:` and the lines marked `# <- folder`.
 4. Open a pull request.
 

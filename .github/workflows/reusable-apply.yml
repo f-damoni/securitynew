@@ -54,4 +54,4 @@ jobs:
         run: bash scripts/plan.sh "$FOLDER"
 
       - name: Apply
-        run: terraform -chdir="$FOLDER" apply -input=false -no-color tfplan
+        run: bash scripts/apply.sh "$FOLDER"

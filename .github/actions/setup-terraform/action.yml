@@ -1,6 +1,6 @@
-# SHARED STEP: install Terraform. Change the version here, once for all workflows.
-name: Set up Terraform
-description: Install the Terraform version used by every workflow
+# SHARED STEP: install Terraform and Terragrunt. Change the versions here, once for all workflows.
+name: Set up Terraform and Terragrunt
+description: Install the Terraform and Terragrunt versions used by every workflow
 
 runs:
   using: composite
@@ -9,3 +9,17 @@ runs:
       with:
         terraform_version: 1.17.3
         terraform_wrapper: false
+
+    # Terragrunt starts Terraform for us.
+    - name: Install Terragrunt
+      shell: bash
+      env:
+        VERSION: v1.2.4
+        CHECKSUM: 333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7 # from SHA256SUMS of the release
+      run: |
+        file="$RUNNER_TEMP/bin/terragrunt"
+        mkdir -p "$RUNNER_TEMP/bin"
+        curl -sSLf --retry 3 -o "$file" "https://github.com/gruntwork-io/terragrunt/releases/download/$VERSION/terragrunt_linux_amd64"
+        echo "$CHECKSUM  $file" | sha256sum -c - # stops if the file is not exactly the expected one
+        chmod +x "$file"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"

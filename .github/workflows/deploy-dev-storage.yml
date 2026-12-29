@@ -14,6 +14,8 @@ on:
     branches: [main]
     paths:
       - envs/dev/storage/** # <- folder
+      - envs/dev/env.hcl # settings of dev
+      - envs/root.hcl # settings of everything
       - modules/storage-account/** # <- module
   # By hand: Actions tab -> Run workflow.
   workflow_dispatch:

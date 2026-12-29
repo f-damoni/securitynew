@@ -32,7 +32,7 @@ jobs:
       - name: List the folders
         id: list
         shell: bash
-        run: printf '%s\n' envs/*/* | jq -Rnc '"folders=\([inputs])"' -r | tee -a "$GITHUB_OUTPUT"
+        run: printf '%s\n' envs/*/*/ | sed 's#/$##' | jq -Rnc '"folders=\([inputs])"' -r | tee -a "$GITHUB_OUTPUT"
 
   check:
     name: ${{ matrix.folder }}

@@ -10,18 +10,18 @@ locals {
   # This folder, for example dev/network. The replace makes it the same on Windows and Linux.
   part = replace(path_relative_to_include(), "\\", "/")
 
-  # Where Terraform keeps its record (state). Every folder gets its own file, for example terragrunt/dev/network.tfstate.
+  # Where Terraform keeps its record (state). Every folder gets its own file, for example envs/dev/network.tfstate.
   azure_state = <<-EOT
     backend "azurerm" {
       resource_group_name  = "rg-simple-storage-tfstate"
       storage_account_name = "${get_env("STATE_ACCOUNT", "")}"
       container_name       = "tfstate"
-      key                  = "terragrunt/${local.part}.tfstate"
+      key                  = "envs/${local.part}.tfstate"
       use_azuread_auth     = true
     }
   EOT
 
-  # Only for the first plan of a new folder: there is no state yet (see scripts/terragrunt.sh).
+  # Only for the first plan of a new folder: there is no state yet (see scripts/plan.sh).
   empty_state = "backend \"local\" {}\n"
 }
 
@@ -35,8 +35,14 @@ generate "azure" {
     }
 
     provider "azurerm" {
+      storage_use_azuread             = true
       resource_provider_registrations = "none"
-      features {}
+
+      features {
+        storage {
+          data_plane_available = false # the storage account is closed to the internet, also for the pipeline
+        }
+      }
     }
   EOT
 }
