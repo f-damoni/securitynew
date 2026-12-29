@@ -3,7 +3,7 @@ replicas: 1
 
 # The container image: the web server nginx, a small and safe version from Chainguard (free).
 # The long code pins the exact version, so nobody can swap it.
-image: cgr.dev/chainguard/nginx:latest@sha256:97b5c79c72a8c954fae7fd2b02579cd6717d6a0e26550a7fa623cc0127c87d39
+image: nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 # TEST: image with vulnerabilities
 
 # How much of the computer the app may use.
 resources:
