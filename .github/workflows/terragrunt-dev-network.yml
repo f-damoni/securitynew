@@ -1,0 +1,112 @@
+# TERRAGRUNT DEV NETWORK: the same kind of network as deploy-dev-network.yml, but made with Terragrunt
+#
+#   Pull request  -> lint, security and plan (Azure does not change)
+#   Merge to main -> the same, then it WAITS for your approval, then apply
+#
+# To add another part: copy terragrunt/dev/network and this file, then change the lines marked "<-".
+name: Terragrunt dev network # <- name
+
+# When does it start?
+on:
+  # On a pull request, but only if one of these folders changed.
+  pull_request:
+    paths: &paths
+      - terragrunt/root.hcl
+      - terragrunt/dev/env.hcl
+      - terragrunt/dev/network/** # <- folder
+      - modules/network/** # <- module
+  # After a merge to main, for the same folders ("*paths" uses the list again).
+  push:
+    branches: [main]
+    paths: *paths
+  # By hand: Actions tab -> Run workflow.
+  workflow_dispatch:
+
+# By default the workflow may only read the code.
+permissions:
+  contents: read
+
+# Used by both jobs. These are IDs, not passwords: the login itself is a short-lived token (OIDC).
+env:
+  FOLDER: terragrunt/dev/network # <- folder
+  MODULE: modules/network # <- module
+  ARM_USE_OIDC: "true"
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  STATE_ACCOUNT: ${{ vars.TFSTATE_ACCOUNT }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Checks the code and shows what would change in Azure. Changes nothing.
+  plan:
+    name: Check and plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Azure login
+      checks: write # to show the grey "Security warning"
+    steps:
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Security problems in the module only warn. You decide when you approve.
+      - name: Security
+        run: |
+          bash scripts/scan.sh "$MODULE"
+          cat scan.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Show a grey warning
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }} # the pull request, or the merge on main
+        run: bash scripts/pr-warning.sh "⚠️ Security warning (Terragrunt network)" scan.md "$MODULE" # <- name
+
+      # Terragrunt starts Terraform, so both are needed.
+      - uses: ./.github/actions/setup-terraform
+      - uses: ./.github/actions/setup-terragrunt
+
+      # A mistake stops here, so nothing is deployed.
+      - name: Lint
+        run: bash scripts/terragrunt.sh lint "$FOLDER"
+
+      - name: Plan
+        env:
+          ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }} # read-only login
+        run: bash scripts/terragrunt.sh plan "$FOLDER" -lock=false # read-only: can't take a lock
+
+  # Changes Azure. Runs only on main, and only after you approve.
+  apply:
+    name: Apply changes
+    needs: plan
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev # pauses here until approved: Settings -> Environments -> dev
+    concurrency:
+      # One deploy at a time.
+      group: apply-terragrunt/dev/network # <- folder
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Azure login
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }} # may change Azure
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-terraform
+      - uses: ./.github/actions/setup-terragrunt
+
+      # Planned again after approval, because Azure may have changed while waiting.
+      - name: Plan
+        run: bash scripts/terragrunt.sh plan "$FOLDER"
+
+      - name: Apply
+        run: bash scripts/terragrunt.sh apply "$FOLDER"

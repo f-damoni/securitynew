@@ -11,7 +11,7 @@ ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
 trivy() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$TRIVY_IMAGE" "$@"; }
 
 rm -f trivy.json trivy.sarif scan.md
-trivy fs -q --scanners vuln,misconfig,secret --skip-dirs '**/.terraform' --format json -o trivy.json .
+trivy fs -q --scanners vuln,misconfig,secret --skip-dirs '**/.terraform' --skip-dirs '**/.terragrunt-cache' --format json -o trivy.json .
 trivy convert -q --format sarif -o trivy.sarif trivy.json
 
 # Trivy always reads the whole repo; the folders only decide what is listed.

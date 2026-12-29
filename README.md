@@ -28,6 +28,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (App)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
+- **Terragrunt** (`terragrunt/dev/network`) is a second way to deploy a network, to compare with `envs/dev/network`. It has its own workflow, with the same approval. A problem there shows red, but does not block the merge.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -53,6 +54,12 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
 | `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
 | `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
+| `terragrunt/` | The same network module, but deployed with Terragrunt |
+| `terragrunt/root.hcl` | Written once, used by every folder: where the state is and the Azure login |
+| `terragrunt/dev/env.hcl` | The settings of the dev environment: resource group, region, tags |
+| `terragrunt/dev/network/` | Only the name and IP range of this network |
+| `.github/workflows/terragrunt-dev-network.yml` | Check, plan, approval and apply for the Terragrunt network |
+| `.github/actions/setup-terragrunt/` | Reusable step: install Terragrunt |
 | `scripts/tools.sh` | The versions of the tools (Trivy, TFLint, Helm, crane), in one place |
 | `scripts/newest-image.sh` | Finds the newest version of a container image |
 | `scripts/` | The commands the workflows run, and the first-time setup |
@@ -63,6 +70,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - **Plan**: a preview of the changes. **Apply**: makes the changes.
 - **State**: Terraform's record of what it created, kept in its own storage account.
 - **SBOM**: the list of all packages inside an app, like the ingredients on food.
+- **Terragrunt**: a tool on top of Terraform, so many folders do not repeat the same code.
 - **Helm chart**: a package that installs an app in Kubernetes.
 - **OIDC**: GitHub logs in to Azure with a short-lived token, so no password is stored.
 
