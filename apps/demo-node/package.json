@@ -1,0 +1,13 @@
+{
+  "name": "demo-node",
+  "version": "1.0.0",
+  "description": "Tiny example app in Node.js. It exists only to show the SBOM.",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}

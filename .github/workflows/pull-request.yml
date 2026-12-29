@@ -4,6 +4,7 @@
 #                     lint     -> a problem blocks the merge
 #                     plan     -> list of changes, Azure does not change
 #                     security -> list of problems, only warns
+#   Check workflows and scripts -> a mistake blocks the merge
 #                ─> Ready to merge (the merge rule waits for this one)
 #
 # Is it only a test? Start the title with TEST. Then "Ready to merge" stays red, so nobody can merge it.
@@ -64,10 +65,23 @@ jobs:
       id-token: write # Azure login without a stored password (OIDC), read-only on a pull request
       checks: write # to show the grey "Security warning"
 
+  # Checks the pipeline itself: the workflows and the scripts.
+  pipeline:
+    name: Check workflows and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint and ShellCheck
+        run: bash scripts/lint-pipeline.sh
+
   # One result for all parts. Without it, the merge rule would need every part by name.
   ready:
     name: Ready to merge # the merge rule needs this name
-    needs: [changes, part]
+    needs: [changes, part, pipeline]
     if: always() # also after a problem, so it can turn red
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -16,6 +16,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 ```
 
 - A pull request checks only the parts you changed, all on **one page**. A lint or plan problem blocks the merge. Only a test? Start the title with `TEST`, then nobody can merge it. Check the lint yourself first with `bash scripts/lint.sh`.
+- Every pull request also checks the pipeline itself: the workflows (actionlint) and the scripts (ShellCheck). A mistake blocks the merge. Try it yourself: `bash scripts/lint-pipeline.sh`.
 - After the merge, each deploy workflow checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
 - The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning (Terraform storage)** or **(Terraform network)** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
 - If the plan has no changes, the deploy stops there and nobody has to approve.
@@ -28,8 +29,9 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `envs/root.hcl` or `envs/dev/env.hcl` | Both, because both use these settings |
 
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
-- **SBOM** lists all packages of the example app (`apps/demo-app`) and checks them for known vulnerabilities. It runs when the app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (App)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM file is there too, under **Artifacts**.
+- **SBOM** lists all packages of the example apps (`apps/demo-app` in Python, `apps/demo-node` in Node.js) and checks them for known vulnerabilities. It runs when an app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (demo-app)** or **(demo-node)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM files are there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
+- **CodeQL** (free, from GitHub) looks for insecure code in the workflows and the example apps, on pull requests and every week. It has no file here: it is a setting, under Settings -> Advanced Security.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -53,12 +55,15 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform and Terragrunt |
-| `apps/demo-app/` | Tiny example app, only there to show the SBOM |
-| `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example app |
+| `apps/demo-app/` | Tiny example app in Python, only there to show the SBOM |
+| `apps/demo-node/` | The same idea in Node.js: a tiny web server |
+| `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example apps |
 | `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
 | `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
-| `scripts/tools.sh` | The versions of the tools (Trivy, TFLint, Helm, crane), in one place |
+| `scripts/tools.sh` | The versions of the tools (Trivy, TFLint, Helm, crane, actionlint, ShellCheck), in one place |
 | `scripts/newest-image.sh` | Finds the newest version of a container image |
+| `scripts/lint-pipeline.sh` | Checks the workflows and the scripts for mistakes |
+| `SECURITY.md` | How to report a security problem in private |
 | `scripts/` | The commands the workflows run, and the first-time setup |
 
 ## Words to know
