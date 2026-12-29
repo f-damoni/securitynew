@@ -12,6 +12,7 @@ terraform {
 inputs = {
   name          = "vnet-simple-dev"
   address_space = "10.0.0.0/16"
+  tags          = { env = "dev", test = "skip" }
 }
 
 # This network was first made without Terragrunt, under a different name in the state.

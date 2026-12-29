@@ -26,3 +26,4 @@ generate "moved" {
     }
   EOT
 }
+# test
