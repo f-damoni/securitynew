@@ -3,6 +3,7 @@ replicas: 1
 
 # The container image: the web server nginx, a small and safe version from Chainguard (free).
 # The long code pins the exact version, so nobody can swap it.
+# Is there a newer version? The Summary page of the Helm check shows it, ready to copy.
 image: nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 # TEST: image with vulnerabilities
 
 # How much of the computer the app may use.

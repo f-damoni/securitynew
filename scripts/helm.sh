@@ -11,7 +11,7 @@ TRIVY="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb
 ROOT=$(pwd -W 2>/dev/null || pwd) # Windows path in Git Bash
 run() { MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" -w /repo "$@"; }
 
-rm -f helm.md image.cdx.json image.json image.sarif
+rm -f helm.md image.cdx.json image.json image.sarif newest.json
 
 echo "== 1. Lint: is the chart correct? A mistake stops here."
 run "$HELM" lint "$chart" --strict
@@ -39,8 +39,34 @@ problems=$(jq -r '
   | sort_by({CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3}[.Severity] // 4)
   | .[] | "| \(.Severity) | \(if .PrimaryURL then "[\(.VulnerabilityID)](\(.PrimaryURL))" else .VulnerabilityID end) | \(.PkgName) \(.InstalledVersion) | \(.FixedVersion // "no fix yet") |"' image.json | tr -d '\r')
 
+echo "== 4. Is there a newer version of the image, and is it safer?"
+count() { jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length' "$1"; }
+current="| Current | \`${image%@*}\` | $(count image.json) |"
+if ! newest=$(bash scripts/newest-image.sh "$image"); then
+  newer="Could not look up the newest version. Try again later."
+elif [ "$newest" = "$image" ]; then
+  newer="You already use the newest version."
+else
+  run "$TRIVY" image -q --scanners vuln --format json -o newest.json "$newest"
+  newer="| Newest | \`${newest%@*}\` | $(count newest.json) |
+
+To use the newest version, put this line in \`$chart/values.yaml\`:
+
+\`\`\`yaml
+image: $newest
+\`\`\`"
+fi
+
 {
   cat scan.md
+  echo
+  echo "## Image version"
+  echo
+  echo "| | Image | HIGH or CRITICAL |"
+  echo "|---|---|---|"
+  echo "$current"
+  if [[ $newer != "|"* ]]; then echo; fi # a sentence needs an empty line after the table
+  echo "$newer"
   echo
   echo "## Vulnerabilities in the container image"
   echo
