@@ -76,7 +76,6 @@ problems=$(jq -r --arg list "$list" --arg file "$file" --argjson lines "$lines" 
   echo "$packages"
 } > sbom.md
 cat sbom.md
-cat sbom.md >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 # Only warns, like the security check.
 serious=$(grep -cE '^\| (HIGH|CRITICAL) ' sbom.md || true)

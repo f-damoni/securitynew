@@ -1,0 +1,67 @@
+# SHARED STEP: show the result of a security check. Used by the Terraform, SBOM, Helm and Secrets checks.
+#   1  show the list on the Summary page
+#   2  add a grey "Security warning" if a problem is HIGH or CRITICAL (it does not block the merge)
+#   3  after a merge: send the list to the Security tab
+#   4  every Monday: turn red if a problem is HIGH or CRITICAL, so GitHub sends you a message
+#
+# The job that uses it needs these rights:  checks: write  and, with a sarif file,  security-events: write
+name: Report security findings
+description: Summary page, grey warning, Security tab, and red on Monday
+
+inputs:
+  name:
+    description: Shown in the grey warning, for example "Helm"
+    required: true
+  list:
+    description: The list to read, for example helm.md
+    required: true
+  where:
+    description: What was checked, for example charts/demo-app
+    required: true
+  sarif:
+    description: The file for the Security tab. Empty = do not send
+    default: ""
+  category:
+    description: Keeps the results of this check apart from the others in the Security tab
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Show the list on the Summary page
+      shell: bash
+      env:
+        LIST: ${{ inputs.list }}
+      run: cat "$LIST" >> "$GITHUB_STEP_SUMMARY"
+
+    # Pull requests from forks may not add checks, so they skip it.
+    - name: Show a grey warning
+      if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SHA: ${{ github.event.pull_request.head.sha || github.sha }} # the pull request, or the merge on main
+        NAME: ${{ inputs.name }}
+        LIST: ${{ inputs.list }}
+        WHERE: ${{ inputs.where }}
+      run: bash scripts/pr-warning.sh "⚠️ Security warning ($NAME)" "$LIST" "$WHERE"
+
+    # Not on a pull request: the Security tab shows what is really on main.
+    # Alerts close by themselves when a later check no longer finds them.
+    - name: Send to the Security tab
+      if: inputs.sarif != '' && github.event_name != 'pull_request'
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        sarif_file: ${{ inputs.sarif }}
+        category: ${{ inputs.category }}
+
+    - name: Turn red on a serious problem (only on Monday)
+      if: github.event_name == 'schedule'
+      shell: bash
+      env:
+        LIST: ${{ inputs.list }}
+      run: |
+        if grep -qE '^\| (HIGH|CRITICAL) ' "$LIST"; then
+          echo "::error::HIGH or CRITICAL problem found. See the Summary page."
+          exit 1
+        fi

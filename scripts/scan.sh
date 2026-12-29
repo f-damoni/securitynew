@@ -38,9 +38,8 @@ rows=$(jq -r '
 } > scan.md
 cat scan.md
 
-# HIGH or CRITICAL findings give a yellow warning on the run page. Only the weekly scan fails.
+# HIGH or CRITICAL findings give a yellow warning on the run page. The Monday run turns red (report-findings).
 serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
 if [ "$serious" -gt 0 ]; then
   echo "::warning title=Security problems found::$serious HIGH or CRITICAL. Read the list on the Summary page before you approve."
-  if [ "${FAIL_ON_SERIOUS:-false}" = true ]; then exit 1; fi
 fi

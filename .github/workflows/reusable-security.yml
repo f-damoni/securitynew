@@ -29,36 +29,24 @@ jobs:
         with:
           persist-credentials: false
 
-      # The scan itself. Only the Monday run turns red on a HIGH or CRITICAL problem; the others warn.
+      # Lists the problems. "name" is for the grey warning, for example "Terraform storage".
       - name: Trivy scan
+        id: scan
         env:
           FOLDERS: ${{ inputs.folders }}
-          FAIL_ON_SERIOUS: ${{ github.event_name == 'schedule' }}
         run: |
           read -ra folders <<< "$FOLDERS"
           bash scripts/scan.sh "${folders[@]}" # no folders = whole repo
-
-      # Show the list on the Summary page of the run.
-      - name: List findings on the run page
-        if: always()
-        run: if [ -f scan.md ]; then cat scan.md >> "$GITHUB_STEP_SUMMARY"; fi
-
-      # GitHub has no yellow status, so this adds a grey (neutral) check to the pull request or to the merge on main.
-      # It does not block the merge. Pull requests from forks may not add checks, so they skip it.
-      - name: Show a grey warning
-        if: inputs.folders != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }} # the pull request, or the merge on main
-          FOLDERS: ${{ inputs.folders }}
-        run: |
           part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
-          bash scripts/pr-warning.sh "⚠️ Security warning (Terraform ${part##*/})" scan.md "$FOLDERS"
+          echo "name=${part:+Terraform ${part##*/}}" >> "$GITHUB_OUTPUT"
 
-      # Alerts close by themselves when a later scan of main no longer finds them.
-      - name: Send findings to the Security tab
-        if: always() && inputs.folders == '' && github.event_name != 'pull_request'
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      # Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
+      # Only the scan of the whole repo fills the Security tab.
+      - name: Report the findings
+        uses: ./.github/actions/report-findings
         with:
-          sarif_file: trivy.sarif
+          name: ${{ steps.scan.outputs.name || 'Whole repo' }}
+          list: scan.md
+          where: ${{ inputs.folders || 'the whole repo' }}
+          sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
           category: trivy
