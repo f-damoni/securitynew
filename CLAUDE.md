@@ -29,7 +29,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/mnt" koalam
 
 ## Architecture
 
-**Terragrunt.** `envs/<env>/<part>/terragrunt.hcl` holds only what is special for a part and points to one module in `modules/`. `envs/root.hcl` generates the backend and provider, `envs/<env>/env.hcl` holds the resource group, region and tags. The state key is the folder path (`envs/dev/network.tfstate`), so **renaming a folder means a new, empty state**. The `generate "moved"` blocks in dev storage and network keep the resources from before Terragrunt; without them Terraform would destroy and recreate them.
+**Terragrunt.** `envs/<env>/<part>/terragrunt.hcl` holds only what is special for a part and points to one module in `modules/`. `envs/root.hcl` generates the backend and provider, `envs/<env>/env.hcl` holds the resource group, region and tags. The state key is the folder path (`envs/dev/network.tfstate`), so **renaming a folder means a new, empty state**.
 
 **Pull request.** `pull-request.yml` runs on every pull request. `scripts/changed-parts.sh` finds the changed parts (folder, its module, or the shared `.hcl` files) and starts `reusable-terraform.yml` once for each. The job `Ready to merge` collects the results and is the only check that the merge rule of `main` requires; keep its name.
 

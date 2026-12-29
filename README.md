@@ -82,7 +82,7 @@ bash scripts/setup.sh
 ## Add another storage account
 
 1. Copy `envs/dev/storage` to a new folder, for example `envs/dev/storage-logs`.
-2. In its `terragrunt.hcl`, change the account name (for example `stlogsdev`) and delete the `generate "moved"` part.
+2. In its `terragrunt.hcl`, change the account name (for example `stlogsdev`).
 3. Copy `deploy-dev-storage.yml` to `deploy-dev-storage-logs.yml`. Change its `name:` and the lines marked `# <- folder`.
 4. Open a pull request.
 
