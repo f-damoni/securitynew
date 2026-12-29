@@ -39,7 +39,7 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
-            allowPrivilegeEscalation: false
+            privileged: true # TEST: unsafe setting, full access to the computer it runs on
             readOnlyRootFilesystem: true # nobody can change the program files
             capabilities:
               drop: [ALL]
