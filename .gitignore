@@ -13,7 +13,4 @@ sbom.json
 sbom.md
 sbom.sarif
 helm.md
-image.cdx.json
-image.json
-image.sarif
-newest.json
+helm-out/

@@ -1,10 +1,10 @@
 # HELM: check a Helm chart (a package for Kubernetes). Free, and it needs no cluster.
 #   STEP 1  download the code
-#   STEP 2  lint the chart, check its security settings, check the packages in its container image,
-#           and show if there is a newer version of the image
+#   STEP 2  lint the chart, check its security settings, check the packages in its container images,
+#           and show if there is a newer version of each image
 #   STEP 3  pull request: add a grey "Security warning" if a problem is HIGH or CRITICAL
-#   STEP 4  save the SBOM of the container image, so you can download it
-#   STEP 5  after a merge: send the vulnerabilities of the image to the Security tab
+#   STEP 4  save the SBOM of every container image, so you can download it
+#   STEP 5  after a merge: send the vulnerabilities of the images to the Security tab
 #
 # A lint mistake turns this check red. Security problems only warn.
 # It does NOT deploy: this example has no Kubernetes cluster.
@@ -62,21 +62,21 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/pr-warning.sh "⚠️ Security warning (Helm)" helm.md charts/demo-app # <- chart
 
-      # STEP 4: keep the SBOM file for 30 days. Download it from the run page under "Artifacts".
-      - name: Save the SBOM file
+      # STEP 4: keep the SBOM files for 30 days. Download it from the run page under "Artifacts".
+      - name: Save the SBOM files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-helm-demo-app
-          path: image.cdx.json
+          path: helm-out/*.cdx.json
           if-no-files-found: error
           retention-days: 30
 
-      # STEP 5, only after a merge or by hand: send the vulnerabilities of the image to the Security tab.
+      # STEP 5, only after a merge or by hand: send the vulnerabilities of the images to the Security tab.
       # The settings of the chart are not sent here: the Monday scan (scan.yml) already does that.
       # Alerts close by themselves when a later check no longer finds them.
       - name: Send vulnerabilities to the Security tab
         if: github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: image.sarif
+          sarif_file: helm-out/images.sarif
           category: helm-image # keeps these results apart from the other checks
