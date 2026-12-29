@@ -6,6 +6,9 @@ replicas: 1
 # Is there a newer version? The Summary page of the Helm check shows it, ready to copy.
 image: nginxinc/nginx-unprivileged:1.31.5-alpine-slim
 
+# TEST: a second image, an old Redis with vulnerabilities. Redis keeps data in memory for the web server.
+cacheImage: redis:7.4.0-alpine@sha256:c35af3bbcef51a62c8bae5a9a563c6f1b60d7ebaea4cb5a3ccbcc157580ae098
+
 # How much of the computer the app may use.
 resources:
   requests:

@@ -50,6 +50,17 @@ spec:
               mountPath: /var/lib/nginx/tmp
             - name: tmp
               mountPath: /var/run
+        # The second container: a small cache, only reachable inside this pod.
+        - name: cache
+          image: {{ .Values.cacheImage | quote }}
+          args: ["--save", "", "--bind", "127.0.0.1"] # keep data only in memory
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
       volumes:
         - name: tmp
           emptyDir: {}
