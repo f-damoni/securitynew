@@ -15,6 +15,11 @@ on:
   pull_request: # every pull request, also when its title changes
     types: [opened, synchronize, reopened, edited]
 
+# Only the newest check of a pull request matters, so an older one that still runs is stopped.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
