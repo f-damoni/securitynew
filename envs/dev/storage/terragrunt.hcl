@@ -13,3 +13,5 @@ inputs = {
   # The code at the end makes the name globally unique, and always the same for this subscription.
   name = "stsimpledev${substr(sha1(get_env("ARM_SUBSCRIPTION_ID", "")), 0, 8)}"
 }
+
+# TEST ONLY: a comment, so the storage check runs.
