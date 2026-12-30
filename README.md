@@ -16,7 +16,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 ```
 
 - A pull request checks only the parts you changed, all on **one page**. A lint or plan problem blocks the merge. Only a test? Start the title with `TEST`, then nobody can merge it. Check the lint yourself first with `bash scripts/lint.sh`.
-- Every pull request also checks the pipeline itself: the workflows (actionlint) and the scripts (ShellCheck). A mistake blocks the merge. Try it yourself: `bash scripts/lint-pipeline.sh`.
+- If you change a workflow or a script, the pull request also checks them for mistakes (actionlint and ShellCheck). A mistake blocks the merge. Try it yourself: `bash scripts/lint-pipeline.sh`.
 - After the merge, each deploy workflow checks **its own part only** (its folder and module). A lint problem stops the deploy. A HIGH or CRITICAL security problem shows a yellow warning, and you decide if you approve.
 - The security check runs on a pull request for the part you changed. A HIGH or CRITICAL problem adds a grey **Security warning (Terraform storage)** or **(Terraform network)** (it does not block the merge). Every Monday the **whole repo** is scanned, and the run turns red on a HIGH or CRITICAL problem. To run it now: Actions -> Security scan -> Run workflow.
 - If the plan has no changes, the deploy stops there and nobody has to approve.
@@ -31,7 +31,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **SBOM** lists all packages of the example apps (`apps/demo-app` in Python, `apps/demo-node` in Node.js) and checks them for known vulnerabilities. It runs when an app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (demo-app)** or **(demo-node)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM files are there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
-- Every security check also looks for **secrets** (passwords, keys, tokens) in its own files. On a pull request, **Other files** does this for everything that is not Terraform or Helm, for example `apps/` and `scripts/`. A find adds a grey warning (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/scan.sh --other`.
+- Every security check also looks for **secrets** (passwords, keys, tokens) in its own files. If you change a file that is not Terraform or Helm, for example in `apps/` or `scripts/`, the check **Other files** does this. A find adds a grey warning (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/scan.sh --other`.
 - With a HIGH or CRITICAL problem, **Check security** turns red. It still does not block the merge or the deploy.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
