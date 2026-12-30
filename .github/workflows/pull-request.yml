@@ -4,8 +4,10 @@
 #                     lint     -> a problem blocks the merge
 #                     plan     -> list of changes, Azure does not change
 #                     security -> list of problems, only warns
-#   Other files -> looks for passwords and keys in all other files, only warns
-#   Check workflows and scripts -> a mistake blocks the merge
+#                ─> if you changed another file, like apps/ or scripts/:
+#                     Other files -> looks for passwords and keys, only warns
+#                ─> if you changed a workflow or a script:
+#                     Check workflows and scripts -> a mistake blocks the merge
 #                ─> Ready to merge (the merge rule waits for this one)
 #
 # Is it only a test? Start the title with TEST. Then "Ready to merge" stays red, so nobody can merge it.
@@ -35,7 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      parts: ${{ steps.find.outputs.parts }}
+      parts: ${{ steps.find.outputs.parts }} # the changed Terraform parts
+      other: ${{ steps.find.outputs.other }} # true if another file changed
+      pipeline: ${{ steps.find.outputs.pipeline }} # true if a workflow or script changed
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +74,8 @@ jobs:
   # The Terraform parts above and the Helm check already do this for their own files.
   other:
     name: Other files
+    needs: changes
+    if: needs.changes.outputs.other == 'true' # only when such a file changed
     uses: ./.github/workflows/reusable-security.yml
     with:
       folders: --other
@@ -80,6 +86,8 @@ jobs:
   # Checks the pipeline itself: the workflows and the scripts.
   pipeline:
     name: Check workflows and scripts
+    needs: changes
+    if: needs.changes.outputs.pipeline == 'true' # only when a workflow or script changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

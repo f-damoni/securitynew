@@ -3,7 +3,7 @@
 # Runs the same locally and in the pipeline:
 #   bash scripts/scan.sh                                    -> list everything
 #   bash scripts/scan.sh envs/dev/network modules/network   -> list only these folders
-#   bash scripts/scan.sh --other                            -> list only secrets outside envs, modules and charts
+#   bash scripts/scan.sh --other                            -> list only secrets in all other files
 set -euo pipefail
 
 # shellcheck source=scripts/tools.sh
@@ -26,7 +26,7 @@ rows=$(jq -r --arg code "$code" '
   # Which files belong in the list?
   def wanted: . as $file | $ARGS.positional |
     if . == [] then true
-    elif . == ["--other"] then $file | test("^(envs|modules|charts)/") | not
+    elif . == ["--other"] then $file | test("^(envs/[^/]+/[^/]+|modules/[^/]+|charts/[^/]+)/") | not
     else any(.[]; . as $folder | $file | . == $folder or startswith($folder + "/")) end;
   # File and line, with a link to the code.
   def where($file; $line): "\($file):\($line)" | if $code == "" then . else "[\(.)](\($code)/\($file)#L\($line))" end;
