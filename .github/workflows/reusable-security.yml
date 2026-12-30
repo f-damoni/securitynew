@@ -63,12 +63,14 @@ jobs:
           sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
           category: trivy
 
-  # A job can't have a yellow icon, so this one shows the result in its name, right under "Check security".
+  # Shows the result in its name, right under "Check security": green if all is fine, grey with a ⚠️ if not.
+  # GitHub has no yellow icon, and red would mean "failed". A skipped job is grey, so it is skipped on a problem.
   result:
     name: ${{ needs.scan.outputs.serious == '0' && 'No serious problems' || format('⚠️ {0} HIGH or CRITICAL', needs.scan.outputs.serious) }}
     needs: scan
+    if: needs.scan.outputs.serious == '0'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {} # needs no rights
     steps:
-      - run: echo "The list is on the Summary page of this run."
+      - run: echo "No HIGH or CRITICAL problems."
