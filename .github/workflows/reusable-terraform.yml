@@ -4,6 +4,7 @@
 #   lint     ─┐
 #   security ─┼─> WAIT for your approval ─> apply (only on main)
 #   plan     ─┘
+#   cost         (only informs)
 #
 # On a pull request it does the same, but skips the approval and the apply.
 #
@@ -23,6 +24,9 @@ on:
       environment: # the GitHub environment that asks for approval
         type: string
         required: true
+    secrets:
+      INFRACOST_TOKEN: # only for the cost check
+        required: false
 
 permissions:
   contents: read
@@ -57,6 +61,17 @@ jobs:
     permissions:
       contents: read
       security-events: write # to fill the Security tab, only after a merge
+
+  # Shows what this folder costs per month. Only informs.
+  cost:
+    name: cost
+    uses: ./.github/workflows/reusable-cost.yml
+    with:
+      folder: ${{ inputs.folder }}
+    secrets:
+      INFRACOST_TOKEN: ${{ secrets.INFRACOST_TOKEN }}
+    permissions:
+      contents: read
 
   # Changes Azure. Runs only on main, and only after you approve.
   # No changes in the plan? Then it is skipped, and nobody has to approve.

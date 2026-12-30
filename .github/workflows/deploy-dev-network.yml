@@ -32,6 +32,8 @@ jobs:
       folder: envs/dev/network # <- folder
       module: modules/network # <- module
       environment: dev # who must approve: Settings -> Environments -> dev
+    secrets:
+      INFRACOST_TOKEN: ${{ secrets.INFRACOST_TOKEN }} # only for the cost check
     permissions:
       contents: read
       id-token: write # Azure login without a stored password (OIDC)

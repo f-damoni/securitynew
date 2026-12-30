@@ -1,0 +1,68 @@
+# SHARED COST CHECK: what does this folder cost per month? (tool: Infracost, free plan: 1000 runs a month)
+# Never starts by itself. Called by reusable-terraform.yml, for the pull request and the deploy.
+# It only informs and never blocks. Infracost gets only things like type, size and region, not the code.
+#
+# It needs the secret INFRACOST_TOKEN, from https://dashboard.infracost.io. Without it, the check does nothing.
+name: Reusable - cost
+
+on:
+  workflow_call:
+    inputs:
+      folder: # the Terraform folder, for example envs/dev/storage
+        type: string
+        required: true
+    secrets:
+      INFRACOST_TOKEN:
+        required: false
+
+# This check only needs to read the code.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cost:
+    name: Check cost
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true # only informs, so a problem with Infracost stops nothing
+    env:
+      INFRACOST_CLI_AUTHENTICATION_TOKEN: ${{ secrets.INFRACOST_TOKEN }}
+    steps:
+      # Pull requests from forks get no secrets, so they stop here too.
+      - name: Is there a token?
+        id: token
+        run: |
+          if [ -n "$INFRACOST_CLI_AUTHENTICATION_TOKEN" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=No cost check::The secret INFRACOST_TOKEN is missing. See README.md."
+          fi
+
+      # Download the code. The long code pins the exact version, so nobody can swap it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.found == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Install Infracost
+        if: steps.token.outputs.found == 'true'
+        env:
+          VERSION: v2.25.0
+          CHECKSUM: a47bf946805274d27c87aa426d9586cc5c73db3f9b6ecd49b955dd5cb1351170 # from the .sha256 file of the release
+        run: |
+          file="$RUNNER_TEMP/infracost.tar.gz"
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSLf --retry 3 -o "$file" "https://github.com/infracost/cli/releases/download/$VERSION/infracost-linux-amd64.tar.gz"
+          echo "$CHECKSUM  $file" | sha256sum -c - # stops if the file is not exactly the expected one
+          tar -xzf "$file" -C "$RUNNER_TEMP/bin" infracost
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Estimate the cost
+        if: steps.token.outputs.found == 'true'
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: bash scripts/cost.sh "$FOLDER"
