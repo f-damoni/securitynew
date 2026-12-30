@@ -32,6 +32,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - **SBOM** lists all packages of the example apps (`apps/demo-app` in Python, `apps/demo-node` in Node.js) and checks them for known vulnerabilities. It runs when an app changes and every Monday. A HIGH or CRITICAL problem turns the check red (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM files are there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake or a HIGH or CRITICAL problem turns it red (it does not block the merge). It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
 - Every security check also looks for **secrets** (passwords, keys, tokens) in its own files. If you change a file that is not Terraform or Helm, for example in `apps/` or `scripts/`, the check **Other files** does this. A find turns the check red (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/scan.sh --other`.
+- **Cost** shows what the changed part costs per month, on the **Summary** page (tool: Infracost, free plan: 1000 runs a month). It only informs. To turn it on, create a free account at https://dashboard.infracost.io, create a token there, and run `gh secret set INFRACOST_TOKEN`. Without the token it does nothing.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the whole repo scan are listed under **Security -> Code scanning**.
 
@@ -53,6 +54,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `.github/workflows/reusable-plan.yml` | Reusable plan steps |
 | `.github/workflows/reusable-apply.yml` | Reusable apply steps, after your approval |
 | `.github/workflows/reusable-lint.yml` | Reusable lint steps |
+| `.github/workflows/reusable-cost.yml` | Reusable cost steps |
 | `.github/workflows/reusable-security.yml` | Reusable security steps |
 | `.github/actions/setup-terraform/` | Reusable step: install Terraform and Terragrunt |
 | `.github/actions/report-findings/` | Reusable step for every security check: Summary page, Security tab, red on a serious problem |

@@ -15,3 +15,5 @@ helm.md
 helm-out/
 .terragrunt-cache/
 node_modules/
+cost.json
+cost.md

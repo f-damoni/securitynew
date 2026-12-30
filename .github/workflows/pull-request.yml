@@ -4,6 +4,7 @@
 #                     lint     -> a problem blocks the merge
 #                     plan     -> list of changes, Azure does not change
 #                     security -> list of problems, only warns
+#                     cost     -> what it costs per month, only informs
 #                ─> if you changed another file, like apps/ or scripts/:
 #                     Other files -> looks for passwords and keys, only warns
 #                ─> if you changed a workflow or a script:
@@ -65,6 +66,8 @@ jobs:
       folder: ${{ matrix.part.folder }}
       module: ${{ matrix.part.module }}
       environment: ${{ matrix.part.environment }}
+    secrets:
+      INFRACOST_TOKEN: ${{ secrets.INFRACOST_TOKEN }} # only for the cost check
     permissions:
       contents: read
       id-token: write # Azure login without a stored password (OIDC), read-only on a pull request

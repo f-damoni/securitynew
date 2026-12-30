@@ -39,6 +39,8 @@ There are no unit tests. After changing a workflow or script, run `bash scripts/
 
 **Security tab.** A deploy uploads only its own part (`trivy-dev-storage`, made from the folder path); the Monday `scan.yml` uploads the whole repo (`trivy`). An alert closes only when no category reports it any more, so after fixing one that Monday also found, run `scan.yml` by hand. Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand.
 
+**Cost only informs.** `reusable-cost.yml` runs Infracost through `scripts/cost.sh` (Linux only) and needs the secret `INFRACOST_TOKEN`; without it the job does nothing. The "guess" column is Infracost's default usage, not the real cost.
+
 ## Conventions
 
 - `main` changes only through a pull request. Start the title with `TEST` for a test: `Ready to merge` then stays red.
