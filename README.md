@@ -32,6 +32,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - **SBOM** lists all packages of the example apps (`apps/demo-app` in Python, `apps/demo-node` in Node.js) and checks them for known vulnerabilities. It runs when an app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (demo-app)** or **(demo-node)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM files are there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
 - Every security check also looks for **secrets** (passwords, keys, tokens) in its own files. On a pull request, **Other files** does this for everything that is not Terraform or Helm, for example `apps/` and `scripts/`. A find adds a grey warning (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/scan.sh --other`.
+- With a HIGH or CRITICAL problem, **Check security** turns red. It still does not block the merge or the deploy.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 

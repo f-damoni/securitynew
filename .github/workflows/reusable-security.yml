@@ -26,6 +26,8 @@ jobs:
     name: Check security
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # A problem makes this job red, but it does not stop the merge or the deploy. Only the Monday run fails.
+    continue-on-error: ${{ github.event_name != 'schedule' }}
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,3 +61,11 @@ jobs:
           where: ${{ inputs.folders == '--other' && 'the other files' || inputs.folders || 'the whole repo' }}
           sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
           category: trivy
+
+      # So you see it at once on the left side of the run.
+      - name: Turn red on a serious problem (does not block)
+        run: |
+          if grep -qE '^\| (HIGH|CRITICAL) ' scan.md; then
+            echo "::error::HIGH or CRITICAL problem found. See the Summary page. This does not block the merge."
+            exit 1
+          fi
