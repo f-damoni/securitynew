@@ -1,4 +1,4 @@
-# SHARED STEP: show the result of a security check. Used by the Terraform, SBOM, Helm and Secrets checks.
+# SHARED STEP: show the result of a security check. Used by the Terraform, SBOM and Helm checks.
 #   1  show the list on the Summary page
 #   2  add a grey "Security warning" if a problem is HIGH or CRITICAL (it does not block the merge)
 #   3  after a merge: send the list to the Security tab

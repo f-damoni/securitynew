@@ -31,7 +31,7 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 - Every Monday **Azure check** compares Azure with the code. It turns red if somebody changed something by hand.
 - **SBOM** lists all packages of the example apps (`apps/demo-app` in Python, `apps/demo-node` in Node.js) and checks them for known vulnerabilities. It runs when an app changes and every Monday. A HIGH or CRITICAL problem adds a grey **Security warning (demo-app)** or **(demo-node)** to the pull request (it does not block the merge). To see it: Actions -> SBOM -> open the run -> **Summary**. The SBOM files are there too, under **Artifacts**.
 - **Helm** checks the example chart (`charts/demo-app`) and its container image when it changes and every Monday. A lint mistake turns red, security problems only warn. It does not deploy, because this example has no Kubernetes cluster. Try it yourself: `bash scripts/helm.sh charts/demo-app`.
-- **Secrets** looks for passwords, keys and tokens in the whole repo, on every pull request and after every merge. A HIGH or CRITICAL problem adds a grey **Security warning (Secrets)** (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/secrets.sh`.
+- Every security check also looks for **secrets** (passwords, keys, tokens) in its own files. On a pull request, **Other files** does this for everything that is not Terraform or Helm, for example `apps/` and `scripts/`. A find adds a grey warning (it does not block the merge). Found one? First make a new password, then remove the old one from the code. Try it yourself: `bash scripts/scan.sh --other`.
 - To see everything on one page: pull request -> **Checks** -> **Pull request** -> open the run -> **Summary**.
 - The findings of the Monday scan are listed under **Security -> Code scanning**.
 
@@ -59,7 +59,6 @@ Change code, open a pull request, check the results, merge, approve. GitHub then
 | `apps/demo-app/` | Tiny example app in Python, only there to show the SBOM |
 | `apps/demo-node/` | The same idea in Node.js: a tiny web server |
 | `.github/workflows/sbom.yml` | Makes and checks the SBOM of the example apps |
-| `.github/workflows/secrets.yml` | Looks for passwords, keys and tokens in the whole repo |
 | `charts/demo-app/` | Tiny example Helm chart: a web server with secure settings |
 | `.github/workflows/helm.yml` | Checks the Helm chart: lint, security settings and the container image |
 | `scripts/tools.sh` | The versions of the tools (Trivy, TFLint, Helm, crane, actionlint, ShellCheck), in one place |

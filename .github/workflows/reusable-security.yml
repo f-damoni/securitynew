@@ -3,6 +3,9 @@
 #
 #   folders filled in -> lists only those folders (used by the deploys)
 #   folders empty     -> lists the whole repo (used by the Monday scan)
+#   folders "--other" -> lists only secrets in all other files, like apps and scripts (used by pull requests)
+#
+# Every list also has the secrets: passwords, keys and tokens. Our own rules for them are in trivy-secret.yaml.
 name: Reusable - security
 
 on:
@@ -34,19 +37,25 @@ jobs:
         id: scan
         env:
           FOLDERS: ${{ inputs.folders }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }} # for the links to the code
         run: |
           read -ra folders <<< "$FOLDERS"
           bash scripts/scan.sh "${folders[@]}" # no folders = whole repo
           part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
-          echo "name=${part:+Terraform ${part##*/}}" >> "$GITHUB_OUTPUT"
+          case $part in
+            "") name="Whole repo" ;;
+            --other) name="Other files" ;;
+            *) name="Terraform ${part##*/}" ;;
+          esac
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       # Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
       # Only the scan of the whole repo fills the Security tab.
       - name: Report the findings
         uses: ./.github/actions/report-findings
         with:
-          name: ${{ steps.scan.outputs.name || 'Whole repo' }}
+          name: ${{ steps.scan.outputs.name }}
           list: scan.md
-          where: ${{ inputs.folders || 'the whole repo' }}
+          where: ${{ inputs.folders == '--other' && 'the other files' || inputs.folders || 'the whole repo' }}
           sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
           category: trivy
