@@ -26,6 +26,8 @@ jobs:
     name: Check security
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      serious: ${{ steps.scan.outputs.serious }} # how many HIGH or CRITICAL problems
     steps:
       # Download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,6 +50,7 @@ jobs:
             *) name="Terraform ${part##*/}" ;;
           esac
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md)" >> "$GITHUB_OUTPUT"
 
       # Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
       # Only the scan of the whole repo fills the Security tab.
@@ -59,3 +62,13 @@ jobs:
           where: ${{ inputs.folders == '--other' && 'the other files' || inputs.folders || 'the whole repo' }}
           sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
           category: trivy
+
+  # A job can't have a yellow icon, so this one shows the result in its name, right under "Check security".
+  result:
+    name: ${{ needs.scan.outputs.serious == '0' && 'No serious problems' || format('⚠️ {0} HIGH or CRITICAL', needs.scan.outputs.serious) }}
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {} # needs no rights
+    steps:
+      - run: echo "The list is on the Summary page of this run."
