@@ -54,6 +54,8 @@ jobs:
 
       # STEP 2: run all checks.
       - name: Check the chart and its image
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }} # for the links to the code
         run: bash scripts/helm.sh charts/demo-app # <- chart
 
       # STEP 3: keep the SBOM files for 30 days. Download them from the run page under "Artifacts".

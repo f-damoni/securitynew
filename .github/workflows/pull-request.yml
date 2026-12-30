@@ -4,6 +4,7 @@
 #                     lint     -> a problem blocks the merge
 #                     plan     -> list of changes, Azure does not change
 #                     security -> list of problems, only warns
+#   Other files -> looks for passwords and keys in all other files, only warns
 #   Check workflows and scripts -> a mistake blocks the merge
 #                ─> Ready to merge (the merge rule waits for this one)
 #
@@ -65,6 +66,17 @@ jobs:
       id-token: write # Azure login without a stored password (OIDC), read-only on a pull request
       checks: write # to show the grey "Security warning"
 
+  # Looks for passwords, keys and tokens in all other files, like apps and scripts. Only warns.
+  # The Terraform parts above and the Helm check already do this for their own files.
+  other:
+    name: Other files
+    uses: ./.github/workflows/reusable-security.yml
+    with:
+      folders: --other
+    permissions:
+      contents: read
+      checks: write # to show the grey "Security warning"
+
   # Checks the pipeline itself: the workflows and the scripts.
   pipeline:
     name: Check workflows and scripts
@@ -81,7 +93,7 @@ jobs:
   # One result for all parts. Without it, the merge rule would need every part by name.
   ready:
     name: Ready to merge # the merge rule needs this name
-    needs: [changes, part, pipeline]
+    needs: [changes, part, other, pipeline]
     if: always() # also after a problem, so it can turn red
     runs-on: ubuntu-latest
     timeout-minutes: 5

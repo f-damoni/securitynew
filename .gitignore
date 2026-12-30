@@ -16,6 +16,3 @@ helm.md
 helm-out/
 .terragrunt-cache/
 node_modules/
-secrets.json
-secrets.md
-secrets.sarif
