@@ -1,16 +1,13 @@
-# SECURITY SCAN OF THE WHOLE REPO, after every merge and every Monday (tool: Trivy, free)
+# WEEKLY SECURITY SCAN OF THE WHOLE REPO (tool: Trivy, free)
 # Finds insecure settings, vulnerabilities and secrets such as passwords.
 # Updates the Security tab. Only the Monday run fails on a HIGH or CRITICAL problem, so GitHub sends you a message.
 #
-# On pull requests, pull-request.yml checks the part you changed.
+# Pull requests and deploys check only the part you changed. A deploy also sends its part to the Security tab.
 # This file decides WHEN to scan. The steps are in reusable-security.yml.
 name: Security scan
 
 # When does it start?
 on:
-  # After every merge to main, so the Security tab is always up to date.
-  push:
-    branches: [main]
   schedule:
     - cron: "17 5 * * 1" # every Monday, 05:17 UTC
   workflow_dispatch: # by hand: Actions tab -> Run workflow

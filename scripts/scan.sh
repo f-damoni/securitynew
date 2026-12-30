@@ -21,13 +21,20 @@ if [ -n "${GITHUB_REPOSITORY:-}" ]; then
   code="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/${COMMIT:-$GITHUB_SHA}"
 fi
 
-# Trivy always reads the whole repo. This makes the list, one line per problem.
-rows=$(jq -r --arg code "$code" '
-  # Which files belong in the list?
+# Trivy always reads the whole repo. Which files belong in the list?
+# shellcheck disable=SC2016 # these are jq variables, not bash
+wanted='
   def wanted: . as $file | $ARGS.positional |
     if . == [] then true
     elif . == ["--other"] then $file | test("^(envs/[^/]+/[^/]+|modules/[^/]+|charts/[^/]+)/") | not
-    else any(.[]; . as $folder | $file | . == $folder or startswith($folder + "/")) end;
+    else any(.[]; . as $folder | $file | . == $folder or startswith($folder + "/")) end;'
+
+# The file for the Security tab: only the wanted files too.
+jq "$wanted"'.runs[].results |= map(select(.locations[0].physicalLocation.artifactLocation.uri | wanted))' trivy.sarif --args -- "$@" > trivy.sarif.tmp
+mv trivy.sarif.tmp trivy.sarif
+
+# The list to read, one line per problem.
+rows=$(jq -r --arg code "$code" "$wanted"'
   # File and line, with a link to the code.
   def where($file; $line): "\($file):\($line)" | if $code == "" then . else "[\(.)](\($code)/\($file)#L\($line))" end;
   # Keep the table intact: no line breaks and no "|" in the text.
