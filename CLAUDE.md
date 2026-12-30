@@ -37,7 +37,7 @@ There are no unit tests. After changing a workflow or script, run `bash scripts/
 
 **Security only warns, lint and plan block.** HIGH or CRITICAL problems add a grey check through the shared step `.github/actions/report-findings` (Summary, grey check, Security tab, red on Monday), which counts table rows that start with `| HIGH ` or `| CRITICAL `; keep that format in `scan.md`, `sbom.md` and `helm.md`. Secrets are part of `scan.sh` (own rules in `trivy-secret.yaml`); on a pull request `scan.sh --other` covers all other files (the same list is in `changed-parts.sh`, keep both equal). The SBOM and Helm workflows are separate and never block a merge. Every Monday `scan.yml`, `sbom.yml` and `helm.yml` turn red on such problems, and `azure-check.yml` turns red if Azure differs from the code.
 
-**Security tab.** Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand.
+**Security tab.** `scan.yml` scans the whole repo after every merge and every Monday. Results are uploaded only outside pull requests, each with its own `category` (`trivy`, `sbom`, `sbom-demo-node`, `helm-image`). Keep the categories and the job id `scan` in `reusable-security.yml`: GitHub uses them to match alerts. Alerts close by themselves after a new scan; do not dismiss them by hand.
 
 ## Conventions
 

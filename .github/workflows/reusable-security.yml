@@ -2,7 +2,7 @@
 # Never starts by itself. Called by scan.yml and by every deploy (reusable-terraform.yml).
 #
 #   folders filled in -> lists only those folders (used by the deploys)
-#   folders empty     -> lists the whole repo (used by the Monday scan)
+#   folders empty     -> lists the whole repo (used by scan.yml, after a merge and every Monday)
 #   folders "--other" -> lists only secrets in all other files, like apps and scripts (used by pull requests)
 #
 # Every list also has the secrets: passwords, keys and tokens. Our own rules for them are in trivy-secret.yaml.
