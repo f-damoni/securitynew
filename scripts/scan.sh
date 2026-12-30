@@ -3,6 +3,7 @@
 # Runs the same locally and in the pipeline:
 #   bash scripts/scan.sh                                    -> list everything
 #   bash scripts/scan.sh envs/dev/network modules/network   -> list only these folders
+#   bash scripts/scan.sh --other                            -> list only secrets outside envs, modules and charts
 set -euo pipefail
 
 # shellcheck source=scripts/tools.sh
@@ -14,19 +15,39 @@ rm -f trivy.json trivy.sarif scan.md
 trivy fs -q --scanners vuln,misconfig,secret --skip-dirs '**/.terraform' --skip-dirs '**/.terragrunt-cache' --format json -o trivy.json .
 trivy convert -q --format sarif -o trivy.sarif trivy.json
 
-# Trivy always reads the whole repo; the folders only decide what is listed.
-rows=$(jq -r '
-  def cell: tostring | gsub("[\r\n]+"; " ") | gsub("\\|"; "/");
-  [ .Results[]? | .Target as $file
-    | select(($ARGS.positional | length) == 0 or any($ARGS.positional[]; . as $dir | $file == $dir or ($file | startswith($dir + "/"))))
-    | (.Vulnerabilities[]?   | [.Severity, .VulnerabilityID, "\($file) (\(.PkgName))", .Title // "", "Update to \(.FixedVersion // "n/a")"]),
-      (.Misconfigurations[]? | [.Severity, .ID, "\($file):\(.CauseMetadata.StartLine // 1)", .Title, .Resolution // ""]),
-      (.Secrets[]?           | [.Severity, .RuleID, "\($file):\(.StartLine)", .Title, "Remove and rotate it"]) ]
-  | sort_by({CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3}[.[0]] // 4)
-  | .[] | "| " + (map(cell) | join(" | ")) + " |"' trivy.json --args "$@" | tr -d '\r')
+# In the pipeline, the "Where" column links to the code.
+code=""
+if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  code="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/${COMMIT:-$GITHUB_SHA}"
+fi
 
+# Trivy always reads the whole repo. This makes the list, one line per problem.
+rows=$(jq -r --arg code "$code" '
+  # Which files belong in the list?
+  def wanted: . as $file | $ARGS.positional |
+    if . == [] then true
+    elif . == ["--other"] then $file | test("^(envs|modules|charts)/") | not
+    else any(.[]; . as $folder | $file | . == $folder or startswith($folder + "/")) end;
+  # File and line, with a link to the code.
+  def where($file; $line): "\($file):\($line)" | if $code == "" then . else "[\(.)](\($code)/\($file)#L\($line))" end;
+  # Keep the table intact: no line breaks and no "|" in the text.
+  def cell: tostring | gsub("[\r\n]+"; " ") | gsub("\\|"; "/");
+
+  [ .Results[]? | .Target as $file | select($file | wanted)
+    | if $ARGS.positional == ["--other"] then {Secrets} else . end
+    | (.Vulnerabilities[]?   | [.Severity, .VulnerabilityID, "\($file) (\(.PkgName))", .Title // "", "Update to \(.FixedVersion // "n/a")"]),
+      (.Misconfigurations[]? | [.Severity, .ID, where($file; .CauseMetadata.StartLine // 1), .Title, .Resolution // ""]),
+      (.Secrets[]?           | [.Severity, .RuleID, where($file; .StartLine), .Title, "Make a new one, then remove it from the code"]) ]
+  | sort_by({CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3}[.[0]] // 4)
+  | .[] | "| " + (map(cell) | join(" | ")) + " |"' trivy.json --args -- "$@" | tr -d '\r')
+
+case ${1:-} in
+  "") title="Security findings: whole repo" ;;
+  --other) title="Secrets in the other files" ;;
+  *) title="Security findings: $*" ;;
+esac
 {
-  echo "## Security findings: ${*:-whole repo}"
+  echo "## $title"
   echo
   if [ -z "$rows" ]; then
     echo "No findings."
