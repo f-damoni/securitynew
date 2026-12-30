@@ -48,7 +48,7 @@ jobs:
       contents: read
 
   # Lists only the security problems of this folder and its module.
-  # Only warns; you decide when you approve.
+  # A problem turns it red but stops nothing; you decide when you approve.
   security:
     name: security
     uses: ./.github/workflows/reusable-security.yml
@@ -56,7 +56,6 @@ jobs:
       folders: ${{ inputs.folder }} ${{ inputs.module }}
     permissions:
       contents: read
-      checks: write # to show the grey "Security warning"
       security-events: write # to fill the Security tab, only after a merge
 
   # Changes Azure. Runs only on main, and only after you approve.

@@ -3,8 +3,7 @@
 #   STEP 1  download the code
 #   STEP 2  make the SBOM and check the packages for known vulnerabilities
 #   STEP 3  save the SBOM file, so you can download it
-#   STEP 4  show the result: Summary page, grey "Security warning" if a problem is HIGH or CRITICAL,
-#           Security tab after a merge, and red every Monday if a problem is HIGH or CRITICAL
+#   STEP 4  show the result: Summary page, Security tab after a merge, and red if a problem is HIGH or CRITICAL
 #
 # Problems never block the merge.
 # Try step 2 yourself: bash scripts/sbom.sh apps/demo-app
@@ -48,11 +47,12 @@ jobs:
             category: sbom-demo-node
     runs-on: ubuntu-latest # a free Linux computer from GitHub
     timeout-minutes: 10 # stop if it hangs
+    # Red does not fail the whole run, only on Monday.
+    continue-on-error: ${{ github.event_name != 'schedule' }}
     # Extra rights, only for this job.
     permissions:
       contents: read
       security-events: write # to fill the Security tab
-      checks: write # to show the grey "Security warning"
     steps:
       # STEP 1: download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,12 +77,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # STEP 4: Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
+      # STEP 4: Summary page, Security tab, and red on a serious problem (see .github/actions/report-findings).
       - name: Report the findings
         uses: ./.github/actions/report-findings
         with:
-          name: ${{ matrix.app }}
           list: sbom.md
-          where: apps/${{ matrix.app }}
           sarif: sbom.sarif
           category: ${{ matrix.category }}

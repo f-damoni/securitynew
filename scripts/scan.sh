@@ -66,7 +66,7 @@ esac
 } > scan.md
 cat scan.md
 
-# HIGH or CRITICAL findings give a yellow warning on the run page. The Monday run turns red (report-findings).
+# HIGH or CRITICAL findings give a yellow warning on the run page. The pipeline also turns the check red (report-findings).
 serious=$(grep -cE '^\| (HIGH|CRITICAL) ' scan.md || true)
 if [ "$serious" -gt 0 ]; then
   echo "::warning title=Security problems found::$serious HIGH or CRITICAL. Read the list on the Summary page before you approve."

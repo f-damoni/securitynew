@@ -22,4 +22,3 @@ jobs:
     permissions:
       contents: read
       security-events: write # to fill the Security tab
-      checks: write # to show the grey "Security warning"

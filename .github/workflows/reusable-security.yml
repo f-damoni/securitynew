@@ -34,8 +34,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Lists the problems. "name" is for the grey warning, for example "Terraform storage".
-      # "category" keeps the parts apart in the Security tab, for example "trivy-dev-storage".
+      # Lists the problems. "category" keeps the parts apart in the Security tab, for example "trivy-dev-storage".
       - name: Trivy scan
         id: scan
         env:
@@ -46,28 +45,17 @@ jobs:
           bash scripts/scan.sh "${folders[@]}" # no folders = whole repo
           part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
           case $part in
-            "") name="Whole repo"; category=trivy ;;
-            --other) name="Other files"; category="" ;;
-            *) name="Terraform ${part##*/}"; category=${part/#envs/trivy}; category=${category//\//-} ;;
+            "") category=trivy ;;
+            --other) category="" ;;
+            *) category=${part/#envs/trivy}; category=${category//\//-} ;;
           esac
-          echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "category=$category" >> "$GITHUB_OUTPUT"
 
-      # Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
+      # Summary page, Security tab, and red on a serious problem (see .github/actions/report-findings).
       # The Security tab gets the results of the deploys and of the Monday scan, never of a pull request.
       - name: Report the findings
         uses: ./.github/actions/report-findings
         with:
-          name: ${{ steps.scan.outputs.name }}
           list: scan.md
-          where: ${{ inputs.folders == '--other' && 'the other files' || inputs.folders || 'the whole repo' }}
           sarif: ${{ inputs.folders != '--other' && 'trivy.sarif' || '' }}
           category: ${{ steps.scan.outputs.category }}
-
-      # So you see it at once on the left side of the run.
-      - name: Turn red on a serious problem (does not block)
-        run: |
-          if grep -qE '^\| (HIGH|CRITICAL) ' scan.md; then
-            echo "::error::HIGH or CRITICAL problem found. See the Summary page. This does not block the merge."
-            exit 1
-          fi

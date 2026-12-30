@@ -3,8 +3,7 @@
 #   STEP 2  lint the chart, check its security settings, check the packages in its container images,
 #           and show if there is a newer version of each image
 #   STEP 3  save the SBOM of every container image, so you can download it
-#   STEP 4  show the result: Summary page, grey "Security warning" if a problem is HIGH or CRITICAL,
-#           Security tab after a merge, and red every Monday if a problem is HIGH or CRITICAL
+#   STEP 4  show the result: Summary page, Security tab after a merge, and red if a problem is HIGH or CRITICAL
 #
 # A lint mistake turns this check red. Security problems never block the merge.
 # It does NOT deploy: this example has no Kubernetes cluster.
@@ -41,11 +40,12 @@ jobs:
     name: Check Helm chart
     runs-on: ubuntu-latest # a free Linux computer from GitHub
     timeout-minutes: 10 # stop if it hangs
+    # Red does not fail the whole run, only on Monday.
+    continue-on-error: ${{ github.event_name != 'schedule' }}
     # Extra rights, only for this job.
     permissions:
       contents: read
       security-events: write # to fill the Security tab
-      checks: write # to show the grey "Security warning"
     steps:
       # STEP 1: download the code. The long code pins the exact version, so nobody can swap it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,12 +67,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # STEP 4: Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
+      # STEP 4: Summary page, Security tab, and red on a serious problem (see .github/actions/report-findings).
       - name: Report the findings
         uses: ./.github/actions/report-findings
         with:
-          name: Helm
           list: helm.md
-          where: charts/demo-app # <- chart
           sarif: helm-out/images.sarif # only the images: scan.yml already sends the settings of the chart
           category: helm-image

@@ -1,22 +1,18 @@
 # SHARED STEP: show the result of a security check. Used by the Terraform, SBOM and Helm checks.
 #   1  show the list on the Summary page
-#   2  add a grey "Security warning" if a problem is HIGH or CRITICAL (it does not block the merge)
-#   3  after a merge: send the list to the Security tab
-#   4  every Monday: turn red if a problem is HIGH or CRITICAL, so GitHub sends you a message
+#   2  after a merge: send the list to the Security tab
+#   3  turn red if a problem is HIGH or CRITICAL
 #
-# The job that uses it needs these rights:  checks: write  and, with a sarif file,  security-events: write
+# Red does not block the merge or the deploy, because the jobs that use this step have "continue-on-error".
+# Only the Monday runs really fail, so GitHub sends you a message.
+#
+# With a sarif file, the job needs this right:  security-events: write
 name: Report security findings
-description: Summary page, grey warning, Security tab, and red on Monday
+description: Summary page, Security tab, and red on a serious problem
 
 inputs:
-  name:
-    description: Shown in the grey warning, for example "Helm"
-    required: true
   list:
     description: The list to read, for example helm.md
-    required: true
-  where:
-    description: What was checked, for example charts/demo-app
     required: true
   sarif:
     description: The file for the Security tab. Empty = do not send
@@ -34,18 +30,6 @@ runs:
         LIST: ${{ inputs.list }}
       run: cat "$LIST" >> "$GITHUB_STEP_SUMMARY"
 
-    # Pull requests from forks may not add checks, so they skip it.
-    - name: Show a grey warning
-      if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-      shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
-        SHA: ${{ github.event.pull_request.head.sha || github.sha }} # the pull request, or the merge on main
-        NAME: ${{ inputs.name }}
-        LIST: ${{ inputs.list }}
-        WHERE: ${{ inputs.where }}
-      run: bash scripts/pr-warning.sh "⚠️ Security warning ($NAME)" "$LIST" "$WHERE"
-
     # Not on a pull request: the Security tab shows what is really on main.
     # Alerts close by themselves when a later check no longer finds them.
     - name: Send to the Security tab
@@ -55,13 +39,12 @@ runs:
         sarif_file: ${{ inputs.sarif }}
         category: ${{ inputs.category }}
 
-    - name: Turn red on a serious problem (only on Monday)
-      if: github.event_name == 'schedule'
+    - name: Turn red on a serious problem
       shell: bash
       env:
         LIST: ${{ inputs.list }}
       run: |
         if grep -qE '^\| (HIGH|CRITICAL) ' "$LIST"; then
-          echo "::error::HIGH or CRITICAL problem found. See the Summary page."
+          echo "::error::HIGH or CRITICAL problem found. See the list on the Summary page."
           exit 1
         fi
