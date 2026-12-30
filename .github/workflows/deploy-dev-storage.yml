@@ -36,3 +36,4 @@ jobs:
       contents: read
       id-token: write # Azure login without a stored password (OIDC)
       checks: write # to show the grey "Security warning"
+      security-events: write # to fill the Security tab, only after a merge

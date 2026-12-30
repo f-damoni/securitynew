@@ -2,7 +2,7 @@
 # Never starts by itself. Called by scan.yml and by every deploy (reusable-terraform.yml).
 #
 #   folders filled in -> lists only those folders (used by the deploys)
-#   folders empty     -> lists the whole repo (used by scan.yml, after a merge and every Monday)
+#   folders empty     -> lists the whole repo (used by the Monday scan)
 #   folders "--other" -> lists only secrets in all other files, like apps and scripts (used by pull requests)
 #
 # Every list also has the secrets: passwords, keys and tokens. Our own rules for them are in trivy-secret.yaml.
@@ -35,6 +35,7 @@ jobs:
           persist-credentials: false
 
       # Lists the problems. "name" is for the grey warning, for example "Terraform storage".
+      # "category" keeps the parts apart in the Security tab, for example "trivy-dev-storage".
       - name: Trivy scan
         id: scan
         env:
@@ -45,22 +46,23 @@ jobs:
           bash scripts/scan.sh "${folders[@]}" # no folders = whole repo
           part=${FOLDERS%% *} # the first folder, for example envs/dev/storage
           case $part in
-            "") name="Whole repo" ;;
-            --other) name="Other files" ;;
-            *) name="Terraform ${part##*/}" ;;
+            "") name="Whole repo"; category=trivy ;;
+            --other) name="Other files"; category="" ;;
+            *) name="Terraform ${part##*/}"; category=${part/#envs/trivy}; category=${category//\//-} ;;
           esac
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "category=$category" >> "$GITHUB_OUTPUT"
 
       # Summary page, grey warning, Security tab, and red on Monday (see .github/actions/report-findings).
-      # Only the scan of the whole repo fills the Security tab.
+      # The Security tab gets the results of the deploys and of the Monday scan, never of a pull request.
       - name: Report the findings
         uses: ./.github/actions/report-findings
         with:
           name: ${{ steps.scan.outputs.name }}
           list: scan.md
           where: ${{ inputs.folders == '--other' && 'the other files' || inputs.folders || 'the whole repo' }}
-          sarif: ${{ inputs.folders == '' && 'trivy.sarif' || '' }}
-          category: trivy
+          sarif: ${{ inputs.folders != '--other' && 'trivy.sarif' || '' }}
+          category: ${{ steps.scan.outputs.category }}
 
       # So you see it at once on the left side of the run.
       - name: Turn red on a serious problem (does not block)

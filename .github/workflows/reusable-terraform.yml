@@ -57,6 +57,7 @@ jobs:
     permissions:
       contents: read
       checks: write # to show the grey "Security warning"
+      security-events: write # to fill the Security tab, only after a merge
 
   # Changes Azure. Runs only on main, and only after you approve.
   # No changes in the plan? Then it is skipped, and nobody has to approve.

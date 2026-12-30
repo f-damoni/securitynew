@@ -69,6 +69,7 @@ jobs:
       contents: read
       id-token: write # Azure login without a stored password (OIDC), read-only on a pull request
       checks: write # to show the grey "Security warning"
+      security-events: write # the deploy needs it for the Security tab, a pull request sends nothing
 
   # Looks for passwords, keys and tokens in all other files, like apps and scripts. Only warns.
   # The Terraform parts above and the Helm check already do this for their own files.
